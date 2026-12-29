@@ -13,6 +13,8 @@ PraxisLint helps you or your AI agent trace the effect across components, decide
 
 **[Read the sample audit](examples/orders/report.en.md)** · [Download v0.9.4](https://github.com/wbe7/praxislint/releases/tag/v0.9.4) · [Install guide](docs/start.md#english)
 
+**Local 0.9.5 candidate** · [Investigations, coverage and input identity](docs/review-status.md#english). GitHub installation commands refer to the public release.
+
 ## Get started
 
 **New to PraxisLint on Codex?** Use Node.js with npx, Git and Python 3.10–3.14. If either skill exists in `~/.agents/skills`, [use its original installer](docs/skills.md#maintenance).

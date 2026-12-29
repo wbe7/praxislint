@@ -1,3 +1,9 @@
+# PraxisLint 0.9.5 · локальный кандидат / unreleased
+
+- [Проверка входов](docs/review-status.md) · Относительные Go-маршруты, конфликтующие регистрации и исключения до первого задания.
+- В отчётах разделены пробелы исследования, неизвестная применимость и охват путей. Приостановленные наблюдения сохраняются отдельно от задач. У блокировок появились адресные следующие проверки.
+- The audit and linked brief distinguish incomplete research, applicability and path progress. Blocked effects stay visible for investigation without authorizing fixes. ZIP upgrades from 0.9.4 and rollback use verified pairs.
+
 # PraxisLint v0.9.4 · 2026-12-29
 
 [Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.4) · [Skills CLI](docs/skills.md) · [ZIP](docs/start.md#maintenance)

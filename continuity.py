@@ -68,20 +68,55 @@ def collisions(inputs):
     return ambiguous
 
 
-def map_collisions(plan, paths):
-    # Excluded declarations do not identify a component or operation. A
-    # second declaration with the same label and file can take over the
-    # active role without changing its portable address.
-    ambiguous = collisions(paths.values())
+MAP_RECHECK = ('Сверьте регистрацию, исключение и фактическую операцию по источнику. '
+               'Номер строки не различает переносимые адреса. При доказанном различии '
+               'подготовьте отдельно проверенную карту и повторите сверку без переноса одобрения. '
+               'До разрешения неоднозначности передача приостановлена.')
+
+
+def map_conflicts(plan, paths):
+    """Group once per portable address, even if many registrations overlap."""
     excluded = {key for row in plan.get('excluded', []) for key in row['entries']}
-    if excluded:
-        def position(entry):
-            return text(entry['label']), re.sub(r'(?::\d+|#/\d+)$', '', entry['source'])
-        inactive = {position(e) for e in plan['inventory']['entries'] if e['id'] in excluded}
-        for entry in paths.values():
-            if entry.get('label') and identified(entry) and position(entry) in inactive:
-                ambiguous.add(fingerprint(entry_address(entry)))
-    return ambiguous
+    inactive = defaultdict(list)
+    for entry in plan['inventory']['entries']:
+        if entry['id'] in excluded:
+            file = re.sub(r'(?::\d+|#/\d+)$', '', entry['source'])
+            inactive[text(entry['label']), file].append(dict(id=entry['id'], source=entry['source']))
+    active = defaultdict(list)
+    addresses = {}
+    has_label = set()
+    for entry in paths.values():
+        if not identified(entry):
+            continue
+        address = entry_address(entry)
+        signature = fingerprint(address)
+        addresses[signature] = address
+        active[signature].append(dict(id=entry['key'], source=entry['source']))
+        if entry.get('label'):
+            has_label.add(signature)
+    groups = []
+    for signature, peers in sorted(active.items()):
+        address = addresses[signature]
+        others = inactive.get((address['label'], address['source']), []) if signature in has_label else []
+        reasons = []
+        if len(peers) > 1:
+            reasons.append('same-component-operation-label-file')
+        if others:
+            reasons.append('excluded-same-label-file')
+        if reasons:
+            groups.append(dict(fingerprint=signature, address=address, active=peers, excluded=others,
+                               reasons=reasons, nextCheck=MAP_RECHECK))
+    return groups
+
+
+def map_collisions(plan, paths):
+    return {g['fingerprint'] for g in map_conflicts(plan, paths)}
+
+
+def map_warnings(plan, paths):
+    groups = map_conflicts(plan, paths)
+    return (dict(ambiguousEntries=[g['fingerprint'] for g in groups], entryConflicts=groups)
+            if groups else {})
 
 
 def ambiguities(report):

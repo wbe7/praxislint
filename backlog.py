@@ -10,6 +10,7 @@ from discovery import fingerprint
 import handoff as review_queue
 import continuity
 import flow_sources
+import review_status
 
 FORMAT = 'praxislint-backlog-1'
 STATES = {'accepted': 'Принято в работу', 'deferred': 'Отложено',
@@ -771,6 +772,43 @@ def compare(previous, old, items, current, questions, project, revision, checks,
     return result, missing, fixed, returned
 
 
+def explain_holds(items, questions, reviews):
+    """Describe completed gates without changing the outcome or the evidence."""
+    groups = {g['ref']:g for g in reviews}
+    for item in items:
+        if item['readyForHandoff']:
+            continue
+        steps = []
+        indices = set()
+        for ref in item['reviewRefs']:
+            group = groups[ref]
+            indices.update(group['questions'])
+            peers = [m['key'] for m in group['members'] if m['key'] != item['key']]
+            steps.append(' · '.join([ref, *peers, group['nextCheck']]))
+        for row in item['evidence']:
+            if not row.get('challenge'):
+                steps.append(row['source'] + ' · Нужны независимая проверка основания, контрпример, '
+                             'оценка минимальности, приоритета и проверяемости результата.')
+            if row.get('identityIncomplete'):
+                steps.append(' · '.join([row['source'], *row.get('paths', []),
+                             'Сверьте полный состав входов и гарантий по исходной карте. '
+                             'Не переносите решение по одному совпадению строк.']))
+        for n in sorted(indices):
+            q = questions[n]
+            steps.append(f"questions[{n}] · {q['id']} · {q['source']} · {q['nextCheck']}")
+        if INCOMPLETE_MERGE in item['reviewReasons'] or (item['merge'] or {}).get('review'):
+            steps.append('Восстановите все исходные ключи и независимо подтвердите состав объединения.')
+        if 'Завершите сверку причин' in item['handoffBlockers']:
+            steps.append('Разберите оставшиеся пары из --match-plan и проверьте ответы через --matches.')
+        if 'Проверьте ссылки сценария и связанных проверок' in item['handoffBlockers']:
+            keys = {r.get('key') for r in item['evidence']}
+            steps.extend(q['nextCheck'] for q in questions if keys.intersection(q.get('evidenceKeys', [])))
+        if not steps or 'Сверьте повторы одного эффекта и согласуйте общую правку и приёмку' in item['handoffBlockers']:
+            steps.append('Сопоставьте источники, условия и критерии приёмки всех проявлений. '
+                         'Подтвердите общую правку или различия независимой проверкой.')
+        item['nextChecks'] = list(dict.fromkeys(steps))
+
+
 def build(report, project, previous=None, *, match_plan=False, matches=None):
     """Pure projection. Only the current project supplies decisions and links."""
     validate_project(project)
@@ -952,6 +990,9 @@ def build(report, project, previous=None, *, match_plan=False, matches=None):
                   signals=project.get('signals', []), asOf=project.get('asOf'),
                   evidence=project.get('evidence', []),
                   items=items, questions=questions, comparison=comparison, unmatched=unresolved)
+    explain_holds(items, questions, reviews)
+    result['investigations'] = review_status.investigations(report)
+    result['entryConflicts'] = list(review_status.conflicts(report, previous))
     if match_info:
         result['matches']=match_info
         result['matchDigest']=continuity.sealed(result)
@@ -971,6 +1012,10 @@ def context(data,compact=False):
     yield 'Ревизия', data['revision']
     yield 'Каталог', data['digest']
     yield 'Охват аудита', data['completion']
+    for warning in review_status.conflict_lines(data.get('entryConflicts', []), lambda ru,en: ru):
+        yield 'Неоднозначность входа', warning
+    for effect in data.get('investigations', []):
+        yield 'Расследовать до передачи', review_status.effect_line(effect)
     yield 'Дата оценки', data['asOf'] or 'не указана'
     if data['stage']:
         yield 'Этап', data['stage']
@@ -1034,11 +1079,17 @@ def observation(row):
 
 def readiness(item):
     if item.get('readyForHandoff'):
+        if item['lane'] == 'accepted':
+            return 'Принято владельцем · проверка передачи пройдена'
+        if item['lane'] != 'proposed':
+            return 'Проверка качества пройдена · действует решение или требуется пересмотр'
         return 'Готова к передаче на согласование'
     return 'Не готова к передаче · ' + ' · '.join(item.get('handoffBlockers', ['нет оценки качества']))
 
 
 def review_details(item):
+    for step in item.get('nextChecks', []):
+        yield 'Что проверить', step
     if item.get('reviewRefs'):
         yield 'Сверить связи', ' · '.join(item['reviewRefs'])
     proof=(item.get('merge') or {}).get('confirmation')
@@ -1160,7 +1211,8 @@ def html(data,*,plan=None):
     counts=Counter(i['lane'] for i in data['items'])
     changes=Counter(i['change'] for i in data['items'])
     metrics=[(len(data['items']),'Задачи и инициативы'),
-             (sum(bool(i.get('readyForHandoff')) for i in data['items']),'Готовы к передаче'),
+             (sum(i['readyForHandoff'] and i['lane']=='accepted' for i in data['items']),'Принято и допущено'),
+             (sum(not i['readyForHandoff'] for i in data['items']),'Карточки с блокировками'),
              (counts['review'],'На пересмотр'),
              (counts['deferred'],'Отложено'),(len(data['questions']),'Открытые вопросы')]
     page = [HEAD.replace('Углублённый аудит', 'Дорожная карта'),

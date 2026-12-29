@@ -28,7 +28,7 @@ installable folders. Move unexpected files aside before regenerating.
 `python3 release.py /path/to/new-directory` builds from committed HEAD only.
 Use a new path outside the checkout. Run `python3 tests/distribution.py /path/to/new-directory`
 to check the extracted distribution in a temporary home. Supply the official
-0.9.0 skills ZIP as a second argument and the full 0.9.1, 0.9.2 and 0.9.3 ZIPs as arguments three through five
+0.9.0 skills ZIP as a second argument and the full 0.9.1, 0.9.2, 0.9.3 and 0.9.4 ZIPs as arguments three through six
 to exercise all migrations and rollback. The setup test uses local files
 instead of GitHub. Keep the two Python snippets in docs/start.md aligned.
 Rebuild the

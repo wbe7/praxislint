@@ -63,8 +63,16 @@ jobs:
       - name: Reconstruct v0.9.3 for update and rollback
         working-directory: v093
         run: python release.py "${{ runner.temp }}/v093 kit"
+      - uses: actions/checkout@v6
+        with:
+          ref: 03a3021eb72f869a7134d716ea534bceb2686de4
+          path: v094
+          persist-credentials: false
+      - name: Reconstruct v0.9.4 for update and rollback
+        working-directory: v094
+        run: python release.py "${{ runner.temp }}/v094 kit"
       - name: Test the distribution in an isolated home
-        run: python tests/distribution.py "${{ runner.temp }}/release kit" "${{ runner.temp }}/baseline kit/praxislint-skills.zip" "${{ runner.temp }}/previous kit/praxislint.zip" "${{ runner.temp }}/v092 kit/praxislint.zip" "${{ runner.temp }}/v093 kit/praxislint.zip"
+        run: python tests/distribution.py "${{ runner.temp }}/release kit" "${{ runner.temp }}/baseline kit/praxislint-skills.zip" "${{ runner.temp }}/previous kit/praxislint.zip" "${{ runner.temp }}/v092 kit/praxislint.zip" "${{ runner.temp }}/v093 kit/praxislint.zip" "${{ runner.temp }}/v094 kit/praxislint.zip"
       - name: Installation safeguards
         run: python -m unittest discover -s tests -p test_install.py -v
       - name: Check catalog, CLI and browser

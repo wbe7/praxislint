@@ -16,16 +16,16 @@ def setup_example(kit, guide, profile, *, preview=False):
     shell, language, name = (('pwsh', 'powershell', 'install.ps1') if os.name == 'nt'
                              else ('sh', 'sh', 'install.sh'))
     block = guide.read_text(encoding='utf8').split('```' + language + '\n', 1)[1].split('```', 1)[0]
-    url = 'https://github.com/wbe7/praxislint/releases/download/v0.9.4/'
+    url = 'https://github.com/wbe7/praxislint/releases/download/v0.9.5/'
     if block.count(url) != 1:
         raise AssertionError('Unexpected download location')
     command = profile / name
     command.write_text(block.replace(url, kit.as_uri() + '/'), encoding='utf8')
     cmd = [shell, '-NoProfile', '-File', command] if os.name == 'nt' else [shell, command]
     result = subprocess.run(cmd, cwd=profile, env=env, capture_output=True)
-    expected = b'Preview only' if preview else b'Both skills match 0.9.4'
+    expected = b'Preview only' if preview else b'Both skills match 0.9.5'
     assert result.returncode == 0 and expected in result.stdout, result
-    assert (profile / '.local/share/praxislint/0.9.4/praxislint.py').is_file()
+    assert (profile / '.local/share/praxislint/0.9.5/praxislint.py').is_file()
     assert (profile / '.agents/skills/praxislint-review/scripts/runner.py').is_file()
 
 
@@ -56,7 +56,7 @@ def skills_preview(root, home):
     print('Skills CLI quick start and existing path guards OK')
 
 
-def check(build, home, previous=None, managed=None, v092=None, v093=None):
+def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=None):
     for line in (build / 'SHA256SUMS').read_text().splitlines():
         digest, name = line.split('  ')
         assert hashlib.sha256((build / name).read_bytes()).hexdigest() == digest
@@ -110,6 +110,13 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None):
     plan = run('program', '--mode', 'exhaustive', '--preview',
                data=(root / 'examples/exhaustive.json').read_bytes())
     assert json.loads(plan)
+    model = (root / 'examples/exhaustive.json').read_bytes()
+    state = run('program', '--mode', 'exhaustive', '--limit', '0', data=model).encode()
+    report = json.loads(run('program', '--export', data=state))
+    assert report['coverageSummary']['unstarted'] > 0
+    assert report == json.loads(run('program', '--export', data=state, entry=runner))
+    assert json.loads(plan) == json.loads(run('program', '--mode', 'exhaustive', '--preview',
+                                              data=model, entry=runner))
     run('uninstall')
     run('uninstall')
     assert list(dest.iterdir()) == [other] and notes.read_bytes() == b'mine'
@@ -171,8 +178,8 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None):
         assert 'managed installation 0.9.1' in run('update', '--dry-run')
         assert snapshot() == before
         run('update')
-        assert 'Both skills match 0.9.4' in run('doctor')
-        assert marker.read_bytes() == b'PraxisLint 0.9.4\n'
+        assert 'Both skills match 0.9.5' in run('doctor')
+        assert marker.read_bytes() == b'PraxisLint 0.9.5\n'
         assert 'ARC-001' in run('explain', 'ARC-001', entry=runner)
         assert json.loads(run('brief', data=source, entry=runner)) == baseline
         assert 'id="tasks"' in run('brief', '--html', data=source, entry=runner)
@@ -193,7 +200,8 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None):
         print('Managed and manual v0.9.1 migration, unchanged JSON and old session OK')
     for latest, version, sha in (
             (v092, '0.9.2', 'e07c98b4e5414c3fed67b80388ab32a3db1be487853c1b86b12145516c580acc'),
-            (v093, '0.9.3', '1ebe861b26ffe73703c45213d4722f2e87c0112ea69849904174b03208e80d80')):
+            (v093, '0.9.3', '1ebe861b26ffe73703c45213d4722f2e87c0112ea69849904174b03208e80d80'),
+            (v094, '0.9.4', '308befc04a1af08ef9968047611c4117ea02396bded77851a396da40c953afcd')):
         if not latest:
             continue
         assert hashlib.sha256(latest.read_bytes()).hexdigest() == sha
@@ -217,7 +225,7 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None):
         assert guide.read_bytes() == b'custom'
         guide.write_bytes(original)
         run('rollback', '--skills-zip', old_zip, '--dry-run')
-        assert 'Both skills match 0.9.4' in run('doctor')
+        assert 'Both skills match 0.9.5' in run('doctor')
         run('rollback', '--skills-zip', old_zip)
         assert f'Both skills match {version}' in run('doctor', entry=old)
         run('program', '--resume', data=checkpoint, entry=old)
@@ -242,4 +250,5 @@ if __name__ == '__main__':
               Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None,
               Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None,
               Path(sys.argv[4]).resolve() if len(sys.argv) > 4 else None,
-              Path(sys.argv[5]).resolve() if len(sys.argv) > 5 else None)
+              Path(sys.argv[5]).resolve() if len(sys.argv) > 5 else None,
+              Path(sys.argv[6]).resolve() if len(sys.argv) > 6 else None)

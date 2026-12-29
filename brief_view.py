@@ -6,6 +6,7 @@ import re
 
 import backlog
 import praxislint as pl
+import review_status
 
 
 EN = dict(ARC='Architecture and boundaries', DOC='Documentation', DEV='Code and configuration',
@@ -85,6 +86,9 @@ def intro(data, tr):
              'COMPLETE_WITH_GAPS': tr('Завершено с пробелами', 'Completed with gaps'),
              'COMPLETE': tr('Программа выполнена', 'Program complete')}[status]
     # Split only for typography. No textual cues are interpreted as verdicts.
+    target, label = 'tasks', tr('Перейти к задачам','View tasks')
+    if data.get('investigations') and not (data['tasks'] or data.get('backlog', {}).get('items')):
+        target, label = 'investigations', tr('Что проверить','Review the evidence')
     lead, sep, rest = data['tldr'].partition('. ')
     finding = esc(lead + sep) + ('<span>' + esc(rest) + '</span>' if rest else '')
     return f"""
@@ -96,7 +100,7 @@ def intro(data, tr):
         <div><div class="kicker">{tr('Главный вывод','Key finding')}</div><h1>{finding}</h1></div>
         <aside><div class="kicker">{tr('Первое действие','First action')}</div>
         <p>{esc(data['first'])}</p>
-        <a href="#tasks">{tr('Перейти к задачам','View tasks')} <span aria-hidden="true">↓</span></a></aside>
+        <a href="#{target}">{label} <span aria-hidden="true">↓</span></a></aside>
       </div>
       <div class="context">
         <div><h2>{tr('Что сохранить','What to keep')}</h2>{listing(data['keep'])}</div>
@@ -111,13 +115,12 @@ def coverage(data, tr):
     report = data.get('program')
     if not report:
         return ''
-    metrics = [('untouched', tr('Не начато','Untouched')),
+    metrics = [('untouched', tr('Пути без попытки','Untouched paths')),
                ('criticalRemaining', tr('Критические пути','Critical paths left')),
                ('waiting', tr('Ожидают ответа','Waiting')),
                ('queued', tr('В очереди','Queued')),
                ('missingVerdicts', tr('Без решения','Missing verdicts')),
                ('unavailable', tr('Недоступно','Unavailable')),
-               ('gaps', tr('Пробелы','Gaps')),
                ('conflicts', tr('Конфликты','Conflicts')),
                ('windowConflicts', tr('Конфликты окон','Window conflicts')),
                ('profileConflicts', tr('Конфликты профиля','Profile conflicts')),
@@ -131,12 +134,43 @@ def coverage(data, tr):
             chips.append(f'<li>{title} <strong>{esc(str(count))}</strong></li>')
     if report.get('limitedEvidence'):
         chips.append('<li>' + tr('Ограниченные свидетельства','Limited evidence') + '</li>')
-    if report.get('expected', {}).get('open'):
-        chips.append('<li>' + tr('Открытые проверки','Open checks') + ' <strong>'
-                     + str(report['expected']['open']) + '</strong></li>')
+    counts = list(review_status.coverage_labels(data['coverageSummary'], tr))
+    chips[:0] = [f'<li>{label} <strong>{esc(value)}</strong></li>' for label,value in counts]
     return ('<section class="notice"><h2>' + tr('Состояние программы','Program status') + ' · '
             + esc(report['mode']) + '</h2>' + ('<ul class="counts">' + ''.join(chips) + '</ul>' if chips else '')
+            + tr('Счётчики могут пересекаться. Начатый путь не означает полное покрытие. ',
+                 'Counts may overlap. A started path is not full coverage. ')
             + '<a href="#records">' + tr('К данным покрытия','Coverage details') + ' ↓</a></section>')
+
+
+def decisions(data, tr):
+    if 'program' not in data:
+        return ''
+    body = []
+    if 'backlog' in data:
+        board = data['backlog']
+        body.append('<section class="outcomes"><h2>' + tr('Решения и остаток','Decisions and remaining work')
+                    + '</h2><dl>' + ''.join(
+                        f'<div><dt>{label}</dt><dd>{esc(value)}</dd></div>'
+                        for label,value in review_status.overview(board, tr)) + '</dl></section>')
+    if data['entryConflicts']:
+        body.append('<section class="notice"><h2>' + tr('Неоднозначные входы','Ambiguous entries')
+                    + '</h2>' + listing(list(review_status.conflict_lines(data['entryConflicts'], tr))) + '</section>')
+    if data['investigations']:
+        body.append('<section id="investigations"><h2>' + tr('Расследовать до передачи','Investigate before handoff')
+                    + f' <small>{len(data["investigations"])}</small></h2><p class="muted">'
+                    + tr('Эти наблюдения входят в открытые вопросы. Исправления остаются заблокированы.',
+                         'These observations are included in the open questions. Fixes remain on hold.') + '</p>')
+        for effect in data['investigations']:
+            body.append('<article class="record">' + fields([
+                (' · '.join(filter(None, [effect.get('reviewedPriority'), effect['key'], effect['id']])),
+                 effect['target'] + ' · ' + effect['source']),
+                (tr('Проверить связь','Investigate the link') if effect['purpose']=='investigate' else
+                 tr('Недостаточно свидетельств','Insufficient evidence'), effect['cause'] + ' → ' + effect['consequence']),
+                (tr('Сверка','Review'), effect['review']),
+                (tr('Что проверить','Check next'), effect['nextCheck'])]) + '</article>')
+        body.append('</section>')
+    return ''.join(body)
 
 
 def tasks(data, tr, sections):
@@ -173,9 +207,16 @@ def tasks(data, tr, sections):
     for i, item in enumerate(reviewed):
         key, priority = item['key'], item['priority'] or '—'
         ready = item['readyForHandoff']
-        title = (tr('Допуск к передаче','Cleared for handoff') if ready else
-                 tr('Передача приостановлена','Handoff withheld'))
-        tone = 'fixed' if ready else 'notObserved'
+        if not ready:
+            title = tr('Передача приостановлена','Handoff withheld')
+        elif item['lane'] == 'accepted':
+            title = tr('Принято владельцем и допущено','Accepted and cleared')
+        elif item['lane'] == 'proposed':
+            title = tr('Допуск к передаче на согласование','Cleared for handoff to the owner for discussion')
+        else:
+            title = tr('Сверьте решение владельца','Check the owner decision')
+        title += ' · ' + esc(item['lane'])
+        tone = 'fixed' if ready and item['lane'] == 'accepted' else 'notObserved'
         body.append(f'<article class="task {esc(priority)}"><header><strong class="priority">{esc(priority)}</strong>'
                     f'<code>{esc(key)}</code><h3>{esc(item["title"])}</h3></header>'
                     f'<p class="decision {tone}">{title}</p>')
@@ -194,7 +235,9 @@ def tasks(data, tr, sections):
             body.append('<div class="task-grid"><div>' + fields(effect + record) +
                         '</div><div>' + fields(fix) + '</div></div>')
         if item['reviewReasons'] or item['handoffBlockers']:
-            body.append('<footer>' + listing(item['reviewReasons'] + item['handoffBlockers']) + '</footer>')
+            steps = item.get('nextChecks', [])
+            body.append('<footer>' + listing(item['reviewReasons'] + item['handoffBlockers']) +
+                        ('<b>' + tr('Что проверить','Check next') + '</b>' + listing(steps) if steps else '') + '</footer>')
         body.append(fold(f'proof-{i}', tr('Свидетельства и решение','Evidence and decision'),
                          fields(sections.pop(key))) + '</article>')
     return ''.join(body) + '</section>'
@@ -303,6 +346,7 @@ def html(data, sections, appendices):
  <div><h2>{tr('Главные риски','Main risks')}</h2>{listing(data['risks'])}</div>
  <div><h2>{tr('Пробелы и следующие проверки','Gaps and next checks')}</h2>{listing(data['gaps'])}</div>
 </section>
+{decisions(data, tr)}
 {tasks(data, tr, sections)}
 {rechecks(data, tr)}
 {roadmap(data, tr)}

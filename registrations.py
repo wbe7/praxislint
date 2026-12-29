@@ -334,6 +334,32 @@ def event_target(words,i):
     return None
 
 
+def grouped_receivers(body):
+    """Conservative file-local hint. Never attach a guessed prefix to an identity."""
+    if 'Group' not in body:
+        return set()
+    words = [token for token, _ in tokens(body, True, Counter())]
+    grouped = set()
+    aliases = {}
+    for i, token in enumerate(words):
+        if token != '=' or i < 1 or i + 1 >= len(words):
+            continue
+        left = i - 2 if words[i-1] == ':' else i - 1
+        if left < 0 or not words[left].isidentifier() or not words[i+1].isidentifier():
+            continue
+        name = words[left]
+        if words[i+2:i+5] == ['.', 'Group', '(']:
+            grouped.add(name)
+        elif words[i+2:i+3] != ['.']:
+            aliases.setdefault(words[i+1], set()).add(name)
+    pending = list(grouped)
+    while pending:
+        new = aliases.get(pending.pop(), set()) - grouped
+        pending.extend(new)
+        grouped.update(new)
+    return grouped
+
+
 def script_sites(body,go,stats):
     pairs = list(tokens(body,go,stats))
     lines = [line for word,line in pairs]

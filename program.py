@@ -7,6 +7,7 @@ import re
 import sys
 
 import audit
+import continuity
 import expected
 import invariants
 import recheck
@@ -15,6 +16,7 @@ import backlog
 import evidence
 import guarantees
 import survey
+import review_status
 import flows as operations
 import flow_sources
 import praxislint as pl
@@ -261,6 +263,7 @@ def preview(state):
     plan=state['plan']
     paths=audit.mapped_paths(plan)
     if state['mode'] in ('deep','full','exhaustive'):
+        sources.update(continuity.map_warnings(plan, paths))
         sources['unconfirmed']=unconfirmed_paths(paths)
         sources['mapReview']=dict(
             empty=not paths,
@@ -1038,9 +1041,19 @@ def export(state,data,rules):
                   projectId=(state['project'] or {}).get('id'),
                   sourceStats=(state['sources'] or {}).get('stats'),
                   excluded=state['plan'].get('excluded',[]))
+    report['coverageSummary'] = review_status.coverage(report)
     report['causeRefVersion'] = CAUSE_REF_VERSION
     report['causeIndex'] = cause_index(report, rows)
     report['causeDigest'] = fingerprint(report['causeIndex'])
+    # Preserve only independently supported priority as context for a held effect.
+    # The projected question never receives a priority, remedy or authorization.
+    observed = {row['key']:row for row in rows}
+    priorities = {r['key']:observed[r['key']]['priority'] for r in report['checks']
+                  if r.get('heldBy') and r.get('decision')=='confirmed'
+                  and r.get('quality',{}).get('priority') is True and r['key'] in report['causeIndex']
+                  and 'priority' in observed[r['key']]}
+    if priorities:
+        report['reviewedPriorities'] = priorities
     if state['mode']=='exhaustive':
         report['continuation']=continuation(state,data,rules,report)[0]
     return report

@@ -19,7 +19,10 @@ def inventory_ids(data):
             for v in inv['stats'].values()), 'Invalid inventory counts')
     ids = set()
     for n, item in enumerate(array(inv['entries']),1):
-        fields(item,'id surface label source')
+        fields(item,'id surface label source','routeScope')
+        if 'routeScope' in item:
+            require(item['surface']=='http' and item['routeScope']=='relative-prefix-unverified',
+                    'Invalid route scope')
         require(item['id'] == f'E{n}', 'Unexpected entry ID')
         for v in item.values():
             text(v)
@@ -205,7 +208,8 @@ def render_coverage(data,result):
     parts.append(f"<p>Отложено операций · {len(result['deferred'])}</p>")
     def entry(key):
         row = lookup.get(key)
-        return e(key + (' · '+row['label']+' · '+row['source'] if row else ''))
+        hint = ' · относительный путь, проверьте префикс' if row and row.get('routeScope') else ''
+        return e(key + (' · '+row['label']+hint+' · '+row['source'] if row else ''))
     for key in result['unassigned']:
         parts.append('<p>Без назначения · '+entry(key)+'</p>')
     for exc in result['excluded']:

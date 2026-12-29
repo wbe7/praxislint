@@ -13,6 +13,8 @@ PraxisLint помогает инженеру или AI-агенту просле
 
 **[Открыть пример аудита](examples/orders/report.ru.md)** · [Скачать v0.9.4](https://github.com/wbe7/praxislint/releases/tag/v0.9.4) · [Установка](docs/start.md)
 
+**Локальный кандидат 0.9.5** · [Разбор рисков, покрытие и проверка входов](docs/review-status.md). Команды установки из GitHub относятся к опубликованной версии.
+
 ## Быстрый старт
 
 **Впервые ставите навыки для Codex?** Нужны Node.js с npx, Git и Python 3.10–3.14. Если в `~/.agents/skills` уже есть PraxisLint, [обновите его прежним способом](docs/skills.md#maintenance).

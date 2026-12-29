@@ -7,6 +7,7 @@ import sys
 
 from assessment import array, fields, require, strings, text
 import backlog
+import review_status
 from handoff import checked_index, cited_addresses, effect_identity
 from depth import location
 import praxislint as pl
@@ -242,6 +243,10 @@ def attach(data, report, project, rules, codes, previous):
         from expected import validate_mandates
         validate_mandates(report)
     data.update(program=deepcopy(report), completion=report['completion'])
+    data['coverageSummary'] = review_status.coverage(report)
+    board = data.get('backlog')
+    data['entryConflicts'] = board['entryConflicts'] if board else list(review_status.conflicts(report))
+    data['investigations'] = board['investigations'] if board else review_status.investigations(report)
 
 
 def build(notes, report=None, project=None, previous=None):
@@ -382,13 +387,21 @@ def sections(data):
             'mode', 'projectId', 'paths', 'started', 'queued', 'waiting', 'byKind',
             'untouched', 'unconfirmed', 'criticalRemaining', 'missingVerdicts',
             'unavailable', 'excluded') if k in report]
+        coverage[:0] = review_status.coverage_labels(data['coverageSummary'], label)
         coverage.append(('gaps', str(len(report['gaps']))))
+        if data['entryConflicts']:
+            yield label('Неоднозначные входы','Ambiguous entries'), listing(
+                list(review_status.conflict_lines(data['entryConflicts'], label)))
+        if data['investigations']:
+            yield label('Расследовать до передачи','Investigate before handoff'), listing(
+                [review_status.effect_line(i) for i in data['investigations']])
         if 'expected' in report:
             coverage.extend(('expected.' + k, compact(report['expected'][k]))
                             for k in ('counts', 'open'))
         yield label('Покрытие программы', 'Program coverage'), coverage
     if 'backlog' in data:
         board = data['backlog']
+        yield label('Решения и остаток','Decisions and remaining work'), list(review_status.overview(board, label))
         if board['comparison']['previous']:
             yield label('Повторная приёмка', 'Rechecks'), [('comparison', compact(board['comparison']))]
         for item in board['items']:
@@ -398,6 +411,7 @@ def sections(data):
                     ('lane', item['lane']), (decision, compact(item['decision']))]
             card.extend(('reviewReasons', reason) for reason in item['reviewReasons'])
             card.extend(('handoffBlockers', reason) for reason in item['handoffBlockers'])
+            card.extend(('nextCheck', step) for step in item.get('nextChecks', []))
             for observation in item['evidence']:
                 card.extend((k, observation[k]) for k in (
                     'key', 'id', 'target', 'source', 'priority', 'cause', 'consequence', 'fix',

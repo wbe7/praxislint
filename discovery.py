@@ -177,11 +177,11 @@ def discover(repo, revision, *, registrations=False):
     stats, entries, groups = Counter(), [], defaultdict(list)
     extra = {}
     if registrations:
-        from registrations import sites
+        from registrations import sites, grouped_receivers
         import manifest_commands
         stats['registrationsV1'] = 1
 
-    def add(path, surface, group, label, source):
+    def add(path, surface, group, label, source, *, relative=False):
         if sensitive(label) or sensitive(group):
             stats['redacted'] += 1
             return
@@ -191,6 +191,8 @@ def discover(repo, revision, *, registrations=False):
         key = 'E'+str(len(entries)+1)
         entries.append(dict(id=key, surface=surface, label=label, source=source))
         groups[path, surface+' '+group].append(key)
+        if surface == 'http' and relative:
+            entries[-1]['routeScope'] = 'relative-prefix-unverified'
 
     def remember(surface, label, source, path):
         key = (surface, label, source)
@@ -210,13 +212,14 @@ def discover(repo, revision, *, registrations=False):
                 if not remember(surface, label, path, path):
                     break
             continue
+        relative = grouped_receivers(body) if registrations and path.endswith('.go') else set()
         expected = set()
         if not path.lower().endswith(('.html','.htm')):
             for surface, group, label, suffix in signals(path, body):
                 if len(entries) >= MAX_ENTRIES:
                     stats['truncated'] += 1
                     break
-                add(path,surface,group,label,path+suffix)
+                add(path,surface,group,label,path+suffix,relative=group in relative)
                 if registrations and surface=='command' and path.endswith('.py'):
                     expected.add((label,suffix))
         if registrations:

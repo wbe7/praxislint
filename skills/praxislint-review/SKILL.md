@@ -25,6 +25,8 @@ For Deep, Full and Exhaustive follow the [protocols](references/advanced.md). Sp
 
 В Exhaustive используй `--auto-continue N` только при согласованном числе дополнительных проходов. Учитывай `continuation.stopReason` и `completion` отдельно. / In Exhaustive use `--auto-continue N` only for an authorized number of extra passes. Report why work stopped and what remains open.
 
+До старта сверьте [входы и блокировки](references/review-status.md). Разделите принятые задачи с допуском, расследования и недостающие свидетельства. Не передавайте заблокированную правку. / Check [identity and readiness](references/review-status.md) before dispatch. Separate accepted, cleared tasks from investigations and missing evidence. Keep blocked remedies on hold.
+
 Справочник по необходимости / Open on demand — [профиль](references/profile.md), [факты](references/facts.tsv), [события](references/events.tsv), [индекс](references/index.md). Для отдельного ID выполни `python3 -I scripts/runner.py explain ARC-001`, подставив нужный ID. Не требуй анкету.
 
 Отвечай на языке запроса. Для отчёта и задач используй [требования](references/report.md) и [brief](references/brief.md). Отдели доказанное, предположения и пропуски. / Use the requested language. Give evidence, limitations and actionable proposals. Keep findings with missing support as open questions.

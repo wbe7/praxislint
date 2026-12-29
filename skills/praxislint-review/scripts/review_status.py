@@ -1,0 +1,135 @@
+"""Read-only explanations of the existing coverage and handoff decisions."""
+from collections import Counter
+
+from assessment import require
+from discovery import fingerprint
+
+
+def coverage(report):
+    """Separate units. The same cell can be unstarted and have unknown applicability."""
+    summary = dict(requiredGaps=len(report['gaps']),
+                   unattemptedRequired=len(report['unattempted']) if 'unattempted' in report else None,
+                   paths=report.get('paths'), started=report.get('started'),
+                   decidedPaths=sum(bool(p['decided']) for p in report['pathCoverage'])
+                   if 'pathCoverage' in report else None)
+    if 'expected' in report:
+        ledger = report['expected']
+        cells = [c for obj in ledger['objects'] for c in obj['checks'].values()]
+        summary.update(objectChecks=len(cells), unstarted=sum(c['status']=='SKIPPED' for c in cells),
+                       unknownApplicability=sum(c['level']=='unknown' for c in cells),
+                       inconclusive=sum(c['status'] in ('UNKNOWN','PARTIAL') for c in cells))
+    return summary
+
+
+def coverage_labels(summary, tr):
+    if summary['paths'] is not None:
+        yield tr('Пути с попыткой проверки','Paths started'), f"{summary['started']} / {summary['paths']}"
+    if summary['decidedPaths'] is not None:
+        yield tr('Пути хотя бы с одним PASS или FAIL','Paths with any PASS or FAIL'), (
+            f"{summary['decidedPaths']} / {summary['paths']}")
+    yield tr('Пробелы MUST и SHOULD','MUST and SHOULD gaps'), str(summary['requiredGaps'])
+    if summary['unattemptedRequired'] is not None:
+        yield tr('Из них без попытки','Of these, unattempted'), str(summary['unattemptedRequired'])
+    if 'objectChecks' in summary:
+        for key, ru, en in [('unstarted','Проверки объектов без попытки','Object checks not started'),
+                            ('unknownApplicability','Применимость неизвестна','Applicability unknown'),
+                            ('inconclusive','Ответ UNKNOWN или PARTIAL','UNKNOWN or PARTIAL results')]:
+            yield tr(ru,en), f"{summary[key]} / {summary['objectChecks']}"
+
+
+def investigations(report):
+    """Only recover reported effects. Never copy a withheld remedy or infer a finding."""
+    from program import cause_ref, legacy_cause_ref
+    index = report.get('causeIndex', {})
+    if not index:
+        return []
+    require(report.get('causeDigest') == fingerprint(index), 'Changed cause index. Export again')
+    reference = cause_ref if 'causeRefVersion' in report else legacy_cause_ref
+    checks = {r.get('key'): r for r in report['checks']}
+    result = []
+    for key, claim in index.items():
+        row = checks.get(key)
+        if not row or row.get('category') != 'question':
+            continue
+        require(claim['ref'] == reference(report, row, claim), 'Changed observation')
+        peer = checks.get(row.get('heldBy'))
+        review = row.get('independentReview', row)
+        supported = (review.get('decision') == 'confirmed' or
+                     review.get('quality', {}).get('supported') is True)
+        steps = [row['nextCheck']]
+        if peer:
+            steps.append(f"{peer['key']} · {peer['source']}")
+            if peer.get('nextCheck') and peer['nextCheck'] not in steps[0]:
+                steps.append(peer['nextCheck'])
+            steps.append('Сопоставьте условия обеих проверок и перепроверьте спорный эффект независимо.')
+        elif not supported:
+            steps.append('Приведите источник условия, наблюдаемый результат и контрольный случай. '
+                         'Запросите независимую сверку.')
+        result.append(dict(key=key, ref=claim['ref'], id=row['id'], target=row['target'],
+                           source=row['source'], cause=claim['cause'], consequence=claim['consequence'],
+                           review=review.get('decision') or 'unchecked', heldBy=row.get('heldBy'),
+                           purpose='investigate' if supported else 'evidence',
+                           nextCheck=' · '.join(steps), readyForHandoff=False))
+        priority = report.get('reviewedPriorities', {}).get(key)
+        if (peer and row.get('decision') == 'confirmed' and row.get('quality', {}).get('priority') is True
+                and priority in ('P0','P1','P2','P3')):
+            result[-1]['reviewedPriority'] = priority
+    return sorted(result, key=lambda item: (item['purpose'] != 'investigate', item.get('reviewedPriority', 'Z')))
+
+
+def conflicts(report, previous=None):
+    """A historic fingerprint alone cannot identify today's entry or authorize a transfer."""
+    current = set(report.get('ambiguousEntries', []))
+    groups = {g['fingerprint']:g for g in report.get('entryConflicts', [])}
+    prior = set((previous or {}).get('history', {}).get('ambiguousEntries', []))
+    old = {g['fingerprint']:g for g in (previous or {}).get('entryConflicts', [])}
+    for key in sorted(current | prior):
+        group = dict(groups.get(key, {}) if key in current else old.get(key, {}))
+        if key not in current and group:
+            group.setdefault('lastSeen', previous['revision'])
+        yield dict(group, fingerprint=key, current=key in current, historical=key in prior)
+
+
+def conflict_lines(groups, tr):
+    for group in groups:
+        status = tr('Текущая карта','Current map') if group['current'] else ''
+        if group['historical']:
+            status += (' + ' if status else '') + tr('История','History')
+        parts = [status, group['fingerprint']]
+        if group.get('lastSeen'):
+            parts.append(tr('Прошлая карта','Prior map') + ' · ' + group['lastSeen'])
+        for key, label in [('active',tr('Входы','Active')), ('excluded',tr('Исключены','Excluded'))]:
+            if group.get(key):
+                parts.append(label + ' ' + ', '.join(e['id']+' @ '+e['source'] for e in group[key]))
+        if group.get('address'):
+            a = group['address']
+            parts.extend([a['component'], a['operation'], a['label']])
+        yield ' · '.join(parts)
+    if groups:
+        from continuity import MAP_RECHECK
+        yield tr('Совпадают метка и файл. Для активных входов совпадают также компонент и операция. '
+                 + MAP_RECHECK,
+                 'Labels and files match. Active peers also share a component and operation. Line numbers '
+                 'alone cannot distinguish portable identities. Check exclusions and registrations. '
+                 'Keep handoff on hold. If distinct operations are proven, review a separate map '
+                 'and recheck continuity without carrying approval forward.')
+
+
+def effect_line(effect):
+    purpose = 'Проверить связь' if effect['purpose'] == 'investigate' else 'Недостаточно свидетельств'
+    if 'reviewedPriority' in effect:
+        purpose += ' · ' + effect['reviewedPriority']
+    return (f"{purpose} · {effect['key']} · {effect['id']} · {effect['target']} · {effect['source']} · "
+            f"{effect['cause']} → {effect['consequence']} · {effect['review']} · {effect['nextCheck']}")
+
+
+def overview(board, tr):
+    items = board['items']
+    ready = [i for i in items if i['readyForHandoff']]
+    held = [i for i in items if not i['readyForHandoff']]
+    priorities = Counter(i['priority'] for i in held if i.get('priority'))
+    yield tr('Принято владельцем и допущено','Accepted and cleared'), str(sum(i['lane']=='accepted' for i in ready))
+    yield tr('Готово к обсуждению','Ready to discuss'), str(sum(i['lane']=='proposed' for i in ready))
+    yield tr('Карточки с блокировками','Blocked cards'), ' · '.join(
+        [str(len(held))] + [f'{p} × {n}' for p,n in sorted(priorities.items())])
+    yield tr('Открытые вопросы','Open questions'), str(len(board['questions']))

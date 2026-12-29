@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 from html import escape
 import json
+import review_status
 
 CATEGORIES = {'defect': 'Дефекты', 'risk': 'Риски', 'recommendation': 'Рекомендации',
               'opportunity': 'Возможности улучшения'}
@@ -369,6 +370,23 @@ def render(report):
         parts.append('<p>Сначала <a href="#questions">уточните ссылки</a> затронутых задач.</p>')
     else:
         parts.append('<p>По текущим свидетельствам задач для планирования нет.</p>')
+    if 'completion' in report:
+        def ru(local, english):
+            return local
+        summary = review_status.coverage(report)
+        parts.append('<p>' + ' · '.join(f'{name} <b>{e(count)}</b>'
+                     for name,count in review_status.coverage_labels(summary, ru)) + '</p>')
+        parts.append('<p>Одни и те же проверки могут быть не начаты и иметь неизвестную применимость. '
+                     'Эти числа не складываются.</p>')
+        effects = review_status.investigations(report)
+        if effects:
+            parts.append(f'<h3>Расследовать до передачи · {len(effects)}</h3>'
+                         '<p>Сверьте основания и связанные вопросы. Передача исправлений приостановлена.</p>')
+            parts.extend('<p>' + e(review_status.effect_line(effect)) + '</p>' for effect in effects)
+    conflicts = list(review_status.conflicts(report))
+    if conflicts:
+        parts.append('<h3>Неоднозначные входы</h3>')
+        parts.extend('<p>' + e(line) + '</p>' for line in review_status.conflict_lines(conflicts, lambda ru,en: ru))
     parts.extend(['</header><nav aria-label="Разделы"><a href="#tasks">Задачи</a>'
                   '<a href="#questions">Вопросы</a><a href="#strengths">Сильные стороны</a>'
                   '<a href="#coverage">Покрытие</a><a href="#next">Следующие шаги</a></nav>',

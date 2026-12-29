@@ -681,12 +681,10 @@ def summarize(state, rules, data):
         for field in ('missingMust','missingShould'):
             area[field]+=row[field]
     paths = index(state['plan'])
-    # A sibling declaration may be outside this sample, even if its only
-    # checked neighbour is a PASS. Keep just the colliding portable addresses.
-    from continuity import map_collisions
-    ambiguous = map_collisions(state['plan'], paths)
+    # Include unchecked and excluded siblings, even for an empty sample.
+    from continuity import map_warnings
     return dict(revision=state['plan']['audit']['revision'],digest=state['digest'],
-                **({'ambiguousEntries':sorted(ambiguous)} if ambiguous else {}),
+                **map_warnings(state['plan'], paths),
                 status=state['status'],limit=state['limit'],remaining=state['remaining'],
                 waiting=len(state['jobs']),used=len(state['history']),paths=len(paths),
                 started=len(touched),untouched=[k for k in paths if k not in touched],

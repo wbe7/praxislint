@@ -91,6 +91,12 @@ small{font:600 .82rem var(--mono);vertical-align:middle;color:var(--sub)}
 .filter{border:1px solid var(--line)}
 .filter label:hover{background:var(--soft)}
 .filter :checked+label{background:var(--teal);color:var(--paper)}
+.outcomes dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:12px}
+.outcomes dl>div{margin:0;padding:16px 20px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.outcomes dd{font:650 1.1rem/1.4 var(--mono)}
+.outcomes dl>div:first-child{background:var(--mint);color:var(--teal)}
+.outcomes dl>div:nth-child(3){background:var(--sand);color:var(--amber)}
+.outcomes dt,.outcomes dd{color:inherit}
 .task,.record{margin-top:16px}
 .task header{justify-content:flex-start;padding:20px var(--space);gap:10px}
 .task header h3{font-size:1.28rem;flex:1 1 200px}
