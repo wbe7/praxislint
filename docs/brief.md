@@ -56,6 +56,18 @@ python3 praxislint.py brief --html < "$out/notes.json" > "$out/brief.html"
 }
 ```
 
+### Как собрать одно решение из нескольких проверок
+
+Учебный пример. Из отчёта возьмите сильную сторону (`keep`) и риск (`risks`), из [бэклога](backlog.md) — открытый вопрос для `gaps` и причину блокировки. Выберите первый шаг (`first`) по условиям поставки.
+
+> **Экспорт SVG.** Сохраним порядок цветов с повторами (F2.1). При `opacity=0` в предпросмотре виден фон, а экспорт заменяет ноль единицей и закрывает фон (F2.2). Предложим одну правку общего преобразователя редактора и пакетного API. Подставлять единицу нужно только при отсутствии поля.
+>
+> **Внутренний макет** допускает непрозрачные цвета. Сначала проверим, есть ли в палитре нулевая непрозрачность. **Партнёру** обещана прозрачность. До поставки выясним, доходит ли ноль до преобразователя через оба входа (F2.3). Для нуля, 0,5 и пропущенного поля ожидаем 0, 0,5 и 1 в исходном порядке. Кэш обсудим, если при 10 экспортах в секунду p95 дважды подряд превысит 300 мс (`roadmap.later`).
+
+В этом `SAMPLE` автор описал решение (`tasks: []`), CLI оформил заметки. Передачу удерживают F2.3 и отсутствие независимой сверки. После снятия блокировок предложение можно передать на согласование (`readyForHandoff=true`, `lane=proposed`). Для начала работ нужно отдельное решение владельца.
+
+Только по запросу добавьте [I–XII](factors.md) в `areas`. Например, описание порта (VII) оставляет открытым вопрос о готовности при запуске (IX). Проверьте первый ответ при холодном старте.
+
 ### Статус и передача
 
 Когда важны пробелы и границы строк, проверь исходный JSON. В текстовых полях Markdown переводы строк, возвраты каретки и табуляции показаны как `\n`, `\r` и `\t`. Обратная косая черта удваивается. Для сравнения нескольких пробелов открой HTML или исходный файл.
@@ -126,6 +138,18 @@ A focused example with no confirmed defect, ready to copy into `notes.json`
 ```
 
 For Exhaustive, use an export with object coverage (`expected`). Read older exports with their original distribution.
+
+### Bring several checks into one decision
+
+Teaching example. Take a strength (`keep`) and a risk (`risks`) from the report. Check the [backlog](backlog.md) for an open question to put in `gaps` and the reason for the hold. Choose the first step (`first`) based on the delivery requirements.
+
+> **SVG export.** Preserve color order, including repeats (F2.1). At `opacity=0` the preview shows the background, but the exporter substitutes one and hides it (F2.2). Propose one change to the formatter shared by the editor and batch API. Default to one only when the field is absent.
+>
+> **Internal mock-ups** allow opaque colors. First check whether the palette contains zero opacity. **Partners** require transparency. Before delivery, trace a zero through both callers to see if it reaches the formatter (F2.3). For zero, 0.5 and an absent field, expect 0, 0.5 and 1 in order. Revisit caching if p95 exceeds 300 ms twice in a row at 10 exports per second (`roadmap.later`).
+
+The author supplied this decision-only `SAMPLE` (`tasks: []`). The CLI rendered the notes. F2.3 and pending independent review block handoff. Once the holds clear, the proposal can go to the owner for consideration (`readyForHandoff=true`, `lane=proposed`). Starting work requires a separate owner decision.
+
+Add [I–XII](factors.md) to `areas` only on request. For example, a documented port (VII) leaves startup readiness (IX) open. Check the first response after a cold start.
 
 ### From observation to handoff
 
