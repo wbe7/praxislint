@@ -1,5 +1,10 @@
-# PraxisLint 0.9.5 · локальный кандидат / unreleased
+# PraxisLint v0.9.5 · 2026-12-29
 
+[Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.5) · [Skills CLI](docs/skills.md) · [ZIP](docs/start.md#maintenance)
+
+- Спасибо [@MakaBaka67](https://github.com/MakaBaka67) за [#7](https://github.com/wbe7/praxislint/pull/7). Preview учитывает резерв на проверки, в том числе при повторном использовании результатов.
+- В «Расследовать» видны заблокированные риски и дефекты, последствия и первый шаг. Счётчики предложений из заметок и карточек бэклога разделены.
+- Новые карты с `routeScope` требуют 0.9.5. Older readers reject the optional field. Keep original maps for rollback.
 - [Проверка входов](docs/review-status.md) · Относительные Go-маршруты, конфликтующие регистрации и исключения до первого задания.
 - В отчётах разделены пробелы исследования, неизвестная применимость и охват путей. Приостановленные наблюдения сохраняются отдельно от задач. У блокировок появились адресные следующие проверки.
 - The audit and linked brief distinguish incomplete research, applicability and path progress. Blocked effects stay visible for investigation without authorizing fixes. ZIP upgrades from 0.9.4 and rollback use verified pairs.

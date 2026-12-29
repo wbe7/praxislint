@@ -156,20 +156,8 @@ def decisions(data, tr):
     if data['entryConflicts']:
         body.append('<section class="notice"><h2>' + tr('Неоднозначные входы','Ambiguous entries')
                     + '</h2>' + listing(list(review_status.conflict_lines(data['entryConflicts'], tr))) + '</section>')
-    if data['investigations']:
-        body.append('<section id="investigations"><h2>' + tr('Расследовать до передачи','Investigate before handoff')
-                    + f' <small>{len(data["investigations"])}</small></h2><p class="muted">'
-                    + tr('Эти наблюдения входят в открытые вопросы. Исправления остаются заблокированы.',
-                         'These observations are included in the open questions. Fixes remain on hold.') + '</p>')
-        for effect in data['investigations']:
-            body.append('<article class="record">' + fields([
-                (' · '.join(filter(None, [effect.get('reviewedPriority'), effect['key'], effect['id']])),
-                 effect['target'] + ' · ' + effect['source']),
-                (tr('Проверить связь','Investigate the link') if effect['purpose']=='investigate' else
-                 tr('Недостаточно свидетельств','Insufficient evidence'), effect['cause'] + ' → ' + effect['consequence']),
-                (tr('Сверка','Review'), effect['review']),
-                (tr('Что проверить','Check next'), effect['nextCheck'])]) + '</article>')
-        body.append('</section>')
+    body.append(review_status.investigation_html(
+        data['investigations'], data.get('backlog', {}).get('items', []), tr))
     return ''.join(body)
 
 
@@ -178,17 +166,17 @@ def tasks(data, tr, sections):
     reviewed = data.get('backlog', {}).get('items', [])
     priorities = Counter(task['priority'] for task in [*cards, *reviewed] if task['priority'])
     body = ['<section id="tasks"><div class="section-head"><h2>', tr('Задачи','Tasks'),
-            f' <small>{len(cards) + len(reviewed)}</small></h2>']
+            '</h2>']
     if priorities:
-        options = [('all', tr('Все','All'))] + [(p, f'{p} · {n}') for p, n in sorted(priorities.items())]
+        options = [('all', tr('Все','All'))] + [(p, p) for p in sorted(priorities)]
         body.append('<fieldset class="filter"><legend class="sr">' + tr('Приоритет','Priority')
                     + '</legend>' + choices('priority', options) + '</fieldset>')
     body.append('</div>')
     if not cards and not reviewed:
         body.append('<p>' + tr('Предложений нет. Проверьте открытые вопросы.',
                                'No proposals. Check outstanding questions.') + '</p>')
-    if cards:
-        body.append('<p class="muted">' + esc(sections[tr('Предложения','Proposals')][0][1]) + '</p>')
+    body.append('<p class="muted">' + ' · '.join(
+        esc(k + ' ' + v if k else v) for k,v in sections[tr('Предложения','Proposals')]) + '</p>')
     links = {c['proposal']: c for c in data['causes'] if 'proposal' in c}
     for task in cards:
         key, priority = task['key'], task['priority']
@@ -217,7 +205,7 @@ def tasks(data, tr, sections):
             title = tr('Сверьте решение владельца','Check the owner decision')
         title += ' · ' + esc(item['lane'])
         tone = 'fixed' if ready and item['lane'] == 'accepted' else 'notObserved'
-        body.append(f'<article class="task {esc(priority)}"><header><strong class="priority">{esc(priority)}</strong>'
+        body.append(f'<article class="task {esc(priority)}" id="card-{i}"><header><strong class="priority">{esc(priority)}</strong>'
                     f'<code>{esc(key)}</code><h3>{esc(item["title"])}</h3></header>'
                     f'<p class="decision {tone}">{title}</p>')
         for row in item['evidence']:
@@ -237,7 +225,8 @@ def tasks(data, tr, sections):
         if item['reviewReasons'] or item['handoffBlockers']:
             steps = item.get('nextChecks', [])
             body.append('<footer>' + listing(item['reviewReasons'] + item['handoffBlockers']) +
-                        ('<b>' + tr('Что проверить','Check next') + '</b>' + listing(steps) if steps else '') + '</footer>')
+                        ('<details><summary>' + tr('Все проверки','All checks') + f' ({len(steps)})</summary>'
+                         + listing(steps) + '</details>' if steps else '') + '</footer>')
         body.append(fold(f'proof-{i}', tr('Свидетельства и решение','Evidence and decision'),
                          fields(sections.pop(key))) + '</article>')
     return ''.join(body) + '</section>'
@@ -326,6 +315,8 @@ def html(data, sections, appendices):
                               ('dark', tr('Тёмная','Dark'))])
     nav = [('tasks', tr('Задачи','Tasks')), ('roadmap', tr('План','Roadmap')),
            ('evidence', tr('Практики','Practices')), ('records', tr('Детали','Details'))]
+    if data.get('investigations'):
+        nav.insert(0, ('investigations', tr('Расследовать', 'Investigate')))
     links = ''.join(f'<a href="#{key}">{value}</a>' for key, value in nav)
     return f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8">

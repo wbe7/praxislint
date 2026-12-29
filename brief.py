@@ -358,10 +358,11 @@ def sections(data):
         yield label('Обязательные проверки', 'Mandatory checks'), [
             ('reviewed', compact(register['reviewed'])), ('review', register.get('review') or '—'),
             *((entry['id'], compact(entry)) for entry in register['items'])]
-    yield label('Предложения', 'Proposals'), [
-        ('', label('Требуется независимая проверка. Решение остаётся за владельцем.',
-                   'Independent review required. The owner decides whether to proceed.')),
-        (label('Карточек', 'Cards'), str(len(data['tasks'])))]
+    proposals = list(review_status.proposal_counts(data, label))
+    if data['tasks'] or 'backlog' not in data:
+        proposals.append(('', label('Предложения из заметок требуют независимой проверки. Решение за владельцем.',
+                                    'Independent review is required for proposals from notes. The owner decides.')))
+    yield label('Предложения', 'Proposals'), proposals
     for task in data['tasks']:
         yield task['key'] + ' · ' + task['priority'], [
             (label('Объект', 'Target'), task['target']),

@@ -991,7 +991,7 @@ def build(report, project, previous=None, *, match_plan=False, matches=None):
                   evidence=project.get('evidence', []),
                   items=items, questions=questions, comparison=comparison, unmatched=unresolved)
     explain_holds(items, questions, reviews)
-    result['investigations'] = review_status.investigations(report)
+    result['investigations'] = review_status.investigation_queue(report, result)
     result['entryConflicts'] = list(review_status.conflicts(report, previous))
     if match_info:
         result['matches']=match_info
@@ -1226,12 +1226,16 @@ def html(data,*,plan=None):
                     f'Вернулось · {changes["returned"]} · Вне выборки · '
                     f'{len(data["comparison"]["notObserved"])}</p>')
     page.append('<nav>')
+    if data.get('investigations'):
+        page.append('<a href="#investigations">Расследовать</a>')
     for n, (title, cards) in enumerate(groups):
         page.append(f'<a href="#s{n}">{title} · {len(cards)}</a>')
     page += ['</nav></header>', f'<p class="notice">{NOTICE}</p>']
     if plan is not None:
         page.append('<article><h2>С чего начать</h2>'+listing(advice(plan))+'</article>')
-    page.append('<article>' + listing(context(data)) + '</article>')
+    page.append(review_status.investigation_html(data.get('investigations'), data['items'], lambda ru,en: ru))
+    page.append('<article>' + listing(context(dict(data, investigations=[]))) + '</article>')
+    anchors = {item['key']: n for n,item in enumerate(data['items'])}
     for n, (title, cards) in enumerate(groups):
         page.append(f'<h2 id="s{n}">{title} · {len(cards)}</h2>')
         if cards[0][0] in ('UNKNOWN','PARTIAL'):
@@ -1246,8 +1250,9 @@ def html(data,*,plan=None):
                                 f'{listing(observation(row))}</details>')
                 page.append('</details>')
         else:
-            for heading, name, rows in cards:
-                page.append(f'<article class="action"><span class="tag">{escape(heading)}</span>'
+            members = [item for item in data['items'] if LANES[item['lane']] == title]
+            for item, (heading, name, rows) in zip(members, cards):
+                page.append(f'<article class="action" id="card-{anchors[item["key"]]}"><span class="tag">{escape(heading)}</span>'
                             f'<h3>{escape(name)}</h3>{listing(rows)}</article>')
         page.append('<a href="#top">К сводке ↑</a>')
     page.append('</body></html>')

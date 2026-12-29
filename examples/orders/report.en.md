@@ -57,8 +57,8 @@
 
 ## Proposals
 
-- Independent review required. The owner decides whether to proceed.
-- **Cards** · 2
+- **Proposals from notes** · 2
+- Independent review is required for proposals from notes. The owner decides.
 
 ## T1 · P1
 

@@ -177,3 +177,56 @@ other.Get("/cart", c)
         partial = review_status.coverage(dict(gaps=[], expected=dict(objects=[dict(checks={
             'id':dict(status='PARTIAL',level='must')})])))
         self.assertEqual((partial['unstarted'],partial['inconclusive'],partial['unknownApplicability']),(0,1,0))
+
+    def test_reviewed_failure_with_many_questions_has_one_first_step(self):
+        for category, subject in [('risk','dispatcher'), ('defect','inventory')]:
+            with self.subTest(category=category):
+                row = reviewed(target=subject, priority='P1', category=category,
+                               consequence='duplicate <effect>', key='F2.1')
+                queries = [open_check(target=subject, nextCheck=f'compare replay {i} <input>')
+                           for i in range(12)]
+                board = run('r',None,row,*queries,open_check(target='unrelated'))
+                item, = board['items']
+                case, = board['investigations']
+                self.assertEqual((case['itemKey'],case['evidence']), (item['key'],[0]))
+                self.assertEqual((case['category'],case['status'],case['reviewedPriority']),
+                                 (category,'FAIL','P1'))
+                self.assertEqual(case['blockers'],item['handoffBlockers'])
+                self.assertEqual(case['nextCheck'],board['questions'][case['firstQuestion']]['nextCheck'])
+                self.assertEqual(case['consequence'],row['consequence'])
+                self.assertFalse(case['readyForHandoff'] or item['readyForHandoff'])
+                self.assertNotIn('fix',case)
+                self.assertNotIn('acceptance',case)
+                self.assertGreater(len(item['nextChecks']),10)
+                page = backlog.html(board)
+                self.assertIn('href="#card-0"',page)
+                self.assertIn('id="card-0"',page)
+                self.assertNotIn('<effect>',page)
+                self.assertNotIn('<input>',page)
+                self.assertEqual(roadmap.assignment(board)['choices'][0]['purpose'],'verify')
+                self.assertFalse(run('r',None,row)['investigations'])
+
+    def test_shared_boundary_does_not_merge_distinct_effects(self):
+        a = reviewed(key='F3.1',target='inbox',priority='P1')
+        b = reviewed(key='F4.1',target='export',category='defect',consequence='stale snapshot',
+                     priority='P1',fix='flush snapshot')
+        board = run('r',None,a,b)
+        cases = board['investigations']
+        self.assertEqual({i['key'] for i in cases},{a['key'],b['key']})
+        for case, peer in (cases, cases[::-1]):
+            self.assertEqual(case['relatedItems'],[peer['itemKey']])
+            self.assertIsNone(case['firstQuestion'])
+        self.assertFalse(run('r',None,a,dict(b,rootCause=dict(boundary='other',mechanism='missing flush')))['investigations'])
+
+    def test_counts_distinguish_author_notes_from_linked_owner_decisions(self):
+        from test_contract_path import action
+        from test_late_causes import pick, reviewed as confirm, waiting, PROJECT as config
+        report = program(confirm(waiting(action())), report=True)
+        for lang, labels in [('ru',('Предложения из заметок','Карточки бэклога','Приняты владельцем и допущены')),
+                             ('en',('Proposals from notes','Backlog cards','Accepted by owner and cleared'))]:
+            data = brief.build(dict(pick(report),lang=lang), report, config)
+            counts = dict(review_status.proposal_counts(data, lambda ru,en: en if lang=='en' else ru))
+            self.assertEqual([counts[k] for k in labels], ['0','1','0'])
+            for render in (brief.html,brief.markdown):
+                for label in labels:
+                    self.assertIn(label,render(data))

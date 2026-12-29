@@ -21,7 +21,9 @@ English below · [Программа](program.md) · [Бэклог](backlog.md) 
 
 Удержанное наблюдение может сохранить `reviewedPriority`, если независимый проверяющий подтвердил саму проверку и приоритет. Это контекст для расследования. Сам вопрос не получает приоритета реализации.
 
-Расследования в бэклоге и связанном brief ссылаются на исходные вопросы. Их нельзя прибавлять к числу задач или отправлять на реализацию. Для снятия блокировки нужны новые проверенные свидетельства, повторная независимая сверка и пересборка бэклога. Правка текста отчёта допуска не даёт.
+В бэклоге и связанном brief откройте «Расследовать». Рядом с открытыми вопросами видны удержанные FAIL по рискам и дефектам, прошедшим независимую проверку. Для такой строки `itemKey` ведёт к карточке, `evidence` содержит номера её свидетельств. Сначала проверьте `nextCheck`. Если указан `firstQuestion`, это индекс в `questions` с нуля. Например, сравните повторную доставку одного сообщения с доставкой нового. Ссылка на карточку раскрывает остальные проверки. Совпадение входа или причины у двух карточек означает возможную связь. Строки остаются отдельными. У нескольких подтверждений одного эффекта с тем же исходным ключом сохраняются все номера свидетельств.
+
+Предложения из заметок могут повторять карточки бэклога. Счётчики источников показаны отдельно. Проверка передачи и решение владельца также независимы. Расследования не создают дополнительных задач. Передавать их на реализацию нельзя. Для снятия блокировки нужны новые проверенные свидетельства, повторная независимая сверка и пересборка бэклога. Правка текста отчёта допуска не даёт.
 
 В `coverageSummary` отдельно показаны пробелы MUST/SHOULD без PASS или FAIL, пути с попыткой и пути с решением хотя бы по одному правилу. При наличии матрицы Exhaustive видны пропущенные проверки объектов (`unstarted`), неизвестная применимость (`unknownApplicability`) и неполные ответы (`inconclusive`). Применимость неизвестна и у части неначатых проверок. Эти числа пересекаются. Один ответ на пути не доказывает полного покрытия операции.
 
@@ -42,6 +44,8 @@ python3 -B praxislint.py uninstall --dir ../trial-skills
 Start with `program --preview`. A Go route marked `relative-prefix-unverified` is a group-local hint. Verify the mount in source. Compare each `entryConflicts` group against the active and excluded registrations. Moving a line cannot establish identity. Keep ambiguity open, review a separate map for genuinely distinct operations and recheck continuity without inheriting approval.
 
 Read `coverageSummary` separately for required gaps, path progress and Exhaustive object checks. Unknown applicability overlaps with unstarted checks. One attempted check does not complete a path.
+
+Open **Investigate** in the backlog or linked brief. Blocked, independently reviewed risks and defects appear alongside open questions. Read the consequence, hold and first check. Follow the card link for all remaining checks. `itemKey` identifies the card, `evidence` points to its evidence rows and `firstQuestion` indexes the related question when present. Indices start at zero. A possible link is a review lead. Distinct cards stay separate. Note proposals can overlap with backlog cards, so source counts are separate.
 
 In the backlog, use both `readyForHandoff` and the current owner decision. Only accepted and cleared tasks can proceed within the authorized scope. Follow `nextChecks` on blocked cards. Investigations retain reported effects without releasing a fix. Check the relationship for `investigate`, gather evidence for `evidence` and unresolved questions. Recheck independently and rebuild the backlog.
 

@@ -4,8 +4,6 @@
 
 **ZIP** · Для навыков, установленных через npx, используйте [Skills CLI](skills.md) для обновления и удаления. / For skills installed with npx, use [Skills CLI](skills.md) for updates and removal.
 
-> **Локальный кандидат / Local candidate** · 0.9.5 ещё не опубликован. До публикации используйте локальный ZIP по [инструкции](review-status.md) или [официальную 0.9.4](https://github.com/wbe7/praxislint/blob/v0.9.4/docs/start.md). Команды загрузки ниже предназначены для будущего релиза. / Until publication, use the local ZIP or the official 0.9.4 guide. The download commands below are for the future release.
-
 ## Установка
 
 Нужен Python 3.10–3.14. Для снимков Git проверьте `git --no-lazy-fetch --version`. Откройте терминал вне проекта. Для новой установки скопируйте **один** блок ниже. Для перехода с 0.9.4 сначала прочтите [обновление](#maintenance). Блок сохраняет полный комплект в `~/.local/share/praxislint/0.9.5` и ставит оба навыка в `~/.agents/skills`. Права администратора, правки PATH и проекта не нужны.

@@ -77,6 +77,56 @@ def investigations(report):
     return sorted(result, key=lambda item: (item['purpose'] != 'investigate', item.get('reviewedPriority', 'Z')))
 
 
+def held_effects(board):
+    """Project reviewed FAIL evidence only after handoff and planning inputs are final."""
+    groups = {g['ref']: g for g in board['handoffReviews']}
+    items = {item['key']: item for item in board['items']}
+    order = ('check', 'mapped', 'entry', 'location', 'root', 'work', 'legacy')
+    for key, item in items.items():
+        if item['readyForHandoff']:
+            continue
+        reviews = sorted((groups[ref] for ref in item['reviewRefs']),
+                         key=lambda g: order.index(g['kind']))
+        # The same original backlog key already binds the same input and effect.
+        # A shared question, merge suggestion or root alone never proves equivalence.
+        effects = {}
+        for n, row in enumerate(item['evidence']):
+            if (row.get('category') in ('risk', 'defect') and row.get('status') == 'FAIL'
+                    and row.get('decision') == 'confirmed' and row.get('challenge')):
+                effects.setdefault(row['backlogKey'], []).append(n)
+        for indices in effects.values():
+            rows = [item['evidence'][n] for n in indices]
+            row = min(rows, key=lambda r: r['priority'])
+            relevant = [g for g in reviews if any(
+                m['key'] == key and set(indices).intersection(m['evidence']) for m in g['members'])]
+            peers = sorted({m['key'] for g in relevant for m in g['members'] if m['key'] != key})
+            question = next((n for g in relevant for n in g['questions']), None)
+            if question is not None:
+                first = board['questions'][question]['nextCheck']
+            elif any(g['kind'] in ('root', 'work') for g in relevant):
+                first = 'Сравните проявления на одном контрольном примере. Сохраняется ли одно без другого?'
+            else:
+                first = item['nextChecks'][0]
+            yield dict(key=row.get('key') or key, itemKey=key, evidence=indices,
+                       id=row['id'], target=row['target'], source=row['source'],
+                       category=row['category'], status=row['status'], purpose='investigate',
+                       cause=row['cause'], consequence=row['consequence'], review=row['decision'],
+                       reviewedPriority=row['priority'], readyForHandoff=False,
+                       blockers=list(item['handoffBlockers']), relatedItems=peers,
+                       firstQuestion=question, nextCheck=first)
+
+
+def investigation_queue(report, board):
+    effects = investigations(report) + list(held_effects(board))
+
+    def position(effect):
+        # Only a display order. Keep potential peers adjacent within a priority.
+        key = effect.get('itemKey', effect['key'])
+        return (effect['purpose'] != 'investigate', effect.get('reviewedPriority', 'Z'),
+                min([key, *effect.get('relatedItems', [])]), key)
+    return sorted(effects, key=position)
+
+
 def conflicts(report, previous=None):
     """A historic fingerprint alone cannot identify today's entry or authorize a transfer."""
     current = set(report.get('ambiguousEntries', []))
@@ -116,6 +166,10 @@ def conflict_lines(groups, tr):
 
 
 def effect_line(effect):
+    if 'itemKey' in effect:
+        return ' · '.join([effect['reviewedPriority'], effect['key'], effect['category'],
+                           effect['consequence'], 'Передача приостановлена', *effect['blockers'],
+                           'Первый шаг', effect['nextCheck'], effect['itemKey']])
     purpose = 'Проверить связь' if effect['purpose'] == 'investigate' else 'Недостаточно свидетельств'
     if 'reviewedPriority' in effect:
         purpose += ' · ' + effect['reviewedPriority']
@@ -133,3 +187,62 @@ def overview(board, tr):
     yield tr('Карточки с блокировками','Blocked cards'), ' · '.join(
         [str(len(held))] + [f'{p} × {n}' for p,n in sorted(priorities.items())])
     yield tr('Открытые вопросы','Open questions'), str(len(board['questions']))
+
+
+def proposal_counts(data, tr):
+    yield tr('Предложения из заметок', 'Proposals from notes'), str(len(data['tasks']))
+    if 'backlog' in data:
+        items = data['backlog']['items']
+        yield tr('Карточки бэклога', 'Backlog cards'), str(len(items))
+        yield tr('Из них прошли проверку передачи', 'Of these, cleared for handoff'), str(
+            sum(i['readyForHandoff'] for i in items))
+        yield tr('Решение владельца «принято»', 'Owner decision to accept'), str(
+            sum((i['decision'] or {}).get('status') == 'accepted' for i in items))
+        yield tr('Приняты владельцем и допущены', 'Accepted by owner and cleared'), str(
+            sum(i['readyForHandoff'] and i['lane'] == 'accepted' for i in items))
+
+
+def investigation_html(effects, items, tr):
+    from html import escape as esc
+    if not effects:
+        return ''
+    index = {item['key']: n for n, item in enumerate(items)}
+    labels = {}
+    for effect in effects:
+        if 'itemKey' in effect:
+            labels.setdefault(effect['itemKey'], []).append(effect['key'])
+    title = tr('Расследовать до передачи', 'Investigate before handoff')
+    hint = tr('Заблокированные карточки и открытые вопросы. Первый шаг не снимает остальные ограничения.',
+              'Blocked cards and open questions. The first step does not clear other holds.')
+    body = [f'<section id="investigations"><h2>{title} <small>{len(effects)}</small></h2>',
+            f'<p class="muted">{hint}</p>']
+    for pos, effect in enumerate(effects):
+        label = ' · '.join(filter(None, [effect.get('reviewedPriority'), effect['key'], effect['id']]))
+        expanded = ' open' if len(effects) <= 5 or pos < 2 else ''
+        if 'itemKey' in effect:
+            status = effect['category'] + ' · ' + tr('Передача заблокирована', 'Handoff blocked')
+        else:
+            status = (tr('Проверить связь','Investigate the link') if effect['purpose']=='investigate'
+                      else tr('Недостаточно свидетельств','Insufficient evidence'))
+        body.append(f'<details class="record" id="case-{pos}"{expanded}><summary><b>' + esc(label) + '</b> · ' +
+                    esc(status) + '<br>' + esc(effect['consequence']) + '</summary>')
+        if 'itemKey' in effect:
+            n = index[effect['itemKey']]
+            item = items[n]
+            body.append('<p>' + esc(' · '.join(effect['blockers'])) + '</p>')
+            peers = effect['relatedItems']
+            if peers:
+                links = ', '.join(f'<a href="#card-{index[k]}">{esc(", ".join(labels.get(k, [k])))}</a>'
+                                  for k in peers[:3])
+                if len(peers) > 3:
+                    links += ' +' + str(len(peers)-3)
+                body.append('<p>' + tr('Возможная связь, отдельно', 'Possible link, kept separate') + ' · ' + links + '</p>')
+            body.append('<p><b>' + tr('Первый шаг', 'First step') + '</b> · ' + esc(effect['nextCheck']) + '</p>')
+            body.append(f'<a href="#card-{n}">' + tr('Карточка и все проверки','Card and all checks') +
+                        f' ({len(item["nextChecks"])})</a>')
+        else:
+            body.append('<p>' + esc(effect['nextCheck']) + '</p>')
+        body.append('<details><summary>' + tr('Основание', 'Evidence') + '</summary><p>' +
+                    esc(' · '.join([effect['target'], effect['source'], effect['cause'], effect['review']])) +
+                    '</p></details></details>')
+    return ''.join(body) + '</section>'
