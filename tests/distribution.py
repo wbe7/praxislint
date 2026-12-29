@@ -29,6 +29,33 @@ def setup_example(kit, guide, profile, *, preview=False):
     assert (profile / '.agents/skills/praxislint-review/scripts/runner.py').is_file()
 
 
+def skills_preview(root, home):
+    """Exercise the published path guards offline. Replace npx with an argument printer."""
+    windows = os.name == 'nt'
+    lang = 'powershell' if windows else 'sh'
+    script = home / ('preview.ps1' if windows else 'preview.sh')
+    command = 'npx skills@1.13.1 add wbe7/praxislint -g -a codex --skill praxislint-review praxislint-init'
+    stub = 'function npx { Write-Output ("npx " + ($args -join " ")) }' if windows else 'npx() { echo "npx $*"; }'
+    shell = ['pwsh', '-NoProfile', '-File'] if windows else ['sh']
+    env = dict(os.environ, HOME=str(home), USERPROFILE=str(home))
+    for file in (['docs/skills.md'] if windows else ['README.md', 'README.ru.md']):
+        block = (root / file).read_text(encoding='utf8').split('```' + lang + '\n', 1)[1].split('```', 1)[0]
+        assert block.count(command) == 1
+        script.write_text(stub + '\n' + block, encoding='utf8')
+        def preview():
+            return subprocess.run([*shell, script], cwd=home, env=env, capture_output=True)
+        result = preview()
+        assert result.returncode == 0 and result.stdout.strip() == command.encode(), result
+        for name in ('praxislint-review', 'praxislint-init', '.praxislint-installed', '.praxislint-lock'):
+            item = home / '.agents/skills' / name
+            item.parent.mkdir(parents=True, exist_ok=True)
+            item.write_bytes(b'mine')
+            result = preview()
+            assert result.returncode and not result.stdout and item.read_bytes() == b'mine', result
+            item.unlink()
+    print('Skills CLI quick start and existing path guards OK')
+
+
 def check(build, home, previous=None, managed=None, v092=None, v093=None):
     for line in (build / 'SHA256SUMS').read_text().splitlines():
         digest, name = line.split('  ')
@@ -40,7 +67,8 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None):
     env = dict(os.environ, HOME=str(home), USERPROFILE=str(home), PYTHONUTF8='1')
     setup_example(build, root / 'docs/start.md', home / 'setup')
     dest = home / '.agents' / 'skills'
-    dest.mkdir(parents=True)
+    skills_preview(root, home)
+    dest.mkdir(parents=True, exist_ok=True)
     other = dest / 'unrelated'
     other.mkdir()
     notes = other / 'mine.txt'

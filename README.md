@@ -17,8 +17,16 @@ PraxisLint helps you or your AI agent trace the effect across components, decide
 
 **New to PraxisLint on Codex?** Use Node.js with npx, Git and Python 3.10–3.14. If either skill exists in `~/.agents/skills`, [use its original installer](docs/skills.md#maintenance).
 
+macOS / Linux · [Windows PowerShell](docs/skills.md#windows)
+
 ```sh
-npx skills@1.13.1 add wbe7/praxislint -g -a codex --skill praxislint-review praxislint-init
+(
+  for name in praxislint-review praxislint-init .praxislint-installed .praxislint-lock; do
+    dest="$HOME/.agents/skills/$name"
+    if [ -e "$dest" ] || [ -L "$dest" ]; then echo "Stop — $dest" >&2; exit 1; fi
+  done
+  npx skills@1.13.1 add wbe7/praxislint -g -a codex --skill praxislint-review praxislint-init
+)
 ```
 
 [Install one skill or pin a version](docs/skills.md) · [Full CLI, offline setup and rollback](docs/start.md#english)

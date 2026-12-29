@@ -17,8 +17,16 @@ PraxisLint помогает инженеру или AI-агенту просле
 
 **Впервые ставите навыки для Codex?** Нужны Node.js с npx, Git и Python 3.10–3.14. Если в `~/.agents/skills` уже есть PraxisLint, [обновите его прежним способом](docs/skills.md#maintenance).
 
+macOS / Linux · [Windows PowerShell](docs/skills.md#windows)
+
 ```sh
-npx skills@1.13.1 add wbe7/praxislint -g -a codex --skill praxislint-review praxislint-init
+(
+  for name in praxislint-review praxislint-init .praxislint-installed .praxislint-lock; do
+    dest="$HOME/.agents/skills/$name"
+    if [ -e "$dest" ] || [ -L "$dest" ]; then echo "Stop — $dest" >&2; exit 1; fi
+  done
+  npx skills@1.13.1 add wbe7/praxislint -g -a codex --skill praxislint-review praxislint-init
+)
 ```
 
 [Только один навык и выбор версии](docs/skills.md) · [Полная поставка с CLI, офлайн-установкой и откатом](docs/start.md)

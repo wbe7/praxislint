@@ -6,11 +6,10 @@
 
 Для новой установки нужны Node.js с npx, Git и Python 3.10–3.14. Проверьте [содержимое](../skills) и каталог `~/.agents/skills`. Если в нём уже есть любой из двух навыков или отметка `.praxislint-installed`, остановитесь. Сторонний установщик может перезаписать файлы. [Сохраните прежний способ управления](#maintenance).
 
-Первая команда покажет доступные навыки. Вторая установит оба для пользователя из основной ветки GitHub. Для одного навыка оставьте только его имя после `--skill`. Для версии 0.9.4 замените `wbe7/praxislint` на `wbe7/praxislint@v0.9.4`.
+Проверьте список командой ниже. Установите оба из основной ветки GitHub через [macOS / Linux](../README.ru.md#быстрый-старт) или [Windows](#windows). Копируйте весь блок с проверкой путей. Для одного навыка оставьте только его имя после `--skill`. Для версии 0.9.4 замените `wbe7/praxislint` на `wbe7/praxislint@v0.9.4`.
 
 ```sh
 npx skills@1.13.1 add wbe7/praxislint --list
-npx skills@1.13.1 add wbe7/praxislint -g -a codex --skill praxislint-review praxislint-init
 ```
 
 Откройте новую сессию Codex. Выберите задачу.
@@ -24,12 +23,26 @@ Review содержит Python-команды и справочники. Init в
 
 Start with Node.js and npx, Git and Python 3.10–3.14. Review the [files](../skills) first. Stop if either skill or `.praxislint-installed` exists in `~/.agents/skills`. An external installer can overwrite files. [Keep the original manager](#maintenance).
 
-Run the [two commands above](#русский) to list the skills and install both from GitHub's default branch for your account. For just one, keep its name after `--skill` and drop the other. To pin the release, use `wbe7/praxislint@v0.9.4` as the source. Open a new Codex session.
+List both skills with `npx skills@1.13.1 add wbe7/praxislint --list`. To install from GitHub's default branch for your account, copy the entire block for [macOS / Linux](../README.md#get-started) or [Windows](#windows), including the path checks. For just one, keep its name after `--skill` and drop the other. To pin the release, use `wbe7/praxislint@v0.9.4` as the source. Open a new Codex session.
 
 - **Review** · “Use $praxislint-review in Quick mode against main. Show evidence and gaps. Read only.”
 - **Setup** · “Use $praxislint-init to preview a minimal AGENTS.md diff. Preserve local instructions. Do not apply.”
 
 Review includes its Python runner and references. Init is an explicit instruction skill. Both use local resources. Your agent may send context to its provider. For the full CLI, samples, doctor, SHA-256 verification and rollback, choose the [ZIP kit](start.md#english).
+
+## Windows
+
+PowerShell · Скопируйте блок целиком. / Copy the entire block.
+
+```powershell
+& {
+  foreach ($name in 'praxislint-review','praxislint-init','.praxislint-installed','.praxislint-lock') {
+    $dest = Join-Path $env:USERPROFILE ".agents/skills/$name"
+    if (Test-Path -LiteralPath $dest -ErrorAction Stop) { throw "Stop — $dest" }
+  }
+  npx skills@1.13.1 add wbe7/praxislint -g -a codex --skill praxislint-review praxislint-init
+}
+```
 
 ## Maintenance
 
