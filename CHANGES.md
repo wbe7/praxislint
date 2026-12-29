@@ -1,3 +1,17 @@
+# PraxisLint v0.9.3 · 2026-12-29
+
+[Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.3) · [Обновление / Upgrade](docs/start.md#maintenance) · [Откат / Rollback](docs/start.md#rollback)
+
+- [#8](https://github.com/wbe7/praxislint/issues/8) · [Exhaustive](docs/program.md#continuation) по запросу продолжает проверку глубины и самостоятельных вопросов сценариев. `--auto-continue N` ограничивает число дополнительных проходов. Действующий бюджет назначений сохраняется. По умолчанию продолжение ручное.
+- В экспорте видны причина остановки, условия и доступные команды. Независимая сверка и ограничения передачи сохраняются.
+- Обновление принимает неизменённую управляемую или ручную пару 0.9.2. Из управляемой 0.9.3 можно восстановить обе папки навыков и отметку 0.9.2 по оригинальному архиву. Храните старый CLI для начатых сеансов.
+
+### English release notes
+
+Exhaustive can opt into bounded extra passes for open depth work and standalone scenario questions. The export explains why scheduling stopped. Manual defaults, assignment limits and independent review remain in force. Upgrade intact 0.9.2 skills and roll back managed 0.9.3 skills offline with the verified 0.9.2 archive. Keep each session on its original CLI.
+
+---
+
 # PraxisLint v0.9.2 · 2026-12-29
 
 [Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.2) · [Установка](docs/start.md) · [English setup](docs/start.md#english) · [0.9.1 → 0.9.2](docs/start.md#maintenance)

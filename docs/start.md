@@ -4,21 +4,21 @@
 
 ## Установка
 
-Нужен Python 3.10–3.14. Для снимков Git проверьте `git --no-lazy-fetch --version`. Откройте терминал вне проекта. Для новой установки скопируйте **один** блок ниже. Для перехода с 0.9.1 сначала прочтите [обновление](#maintenance). Блок сохраняет полный комплект в `~/.local/share/praxislint/0.9.2` и ставит оба навыка в `~/.agents/skills`. Права администратора, правки PATH и проекта не нужны.
+Нужен Python 3.10–3.14. Для снимков Git проверьте `git --no-lazy-fetch --version`. Откройте терминал вне проекта. Для новой установки скопируйте **один** блок ниже. Для перехода с 0.9.2 сначала прочтите [обновление](#maintenance). Блок сохраняет полный комплект в `~/.local/share/praxislint/0.9.3` и ставит оба навыка в `~/.agents/skills`. Права администратора, правки PATH и проекта не нужны.
 
-Сверьте владельца и тег [официального релиза](https://github.com/wbe7/praxislint/releases/tag/v0.9.2). Блок проверяет SHA-256 до распаковки и запуска. Если подменены и ZIP, и список сумм в том же источнике, проверка этого не выявит. Не запускайте код из проверяемого PR.
+Сверьте владельца и тег [официального релиза](https://github.com/wbe7/praxislint/releases/tag/v0.9.3). Блок проверяет SHA-256 до распаковки и запуска. Если подменены и ZIP, и список сумм в том же источнике, проверка этого не выявит. Не запускайте код из проверяемого PR.
 
 **Можно поручить агенту**
 
-> Установи и проверь PraxisLint v0.9.2 для Codex по https://github.com/wbe7/praxislint/blob/v0.9.2/docs/start.md. Сверь SHA-256 до запуска, сохрани комплект, не перезаписывай существующие навыки. Покажи путь к CLI, результат doctor и карточку ARC-001. При конфликте остановись.
+> Установи и проверь PraxisLint v0.9.3 для Codex по https://github.com/wbe7/praxislint/blob/v0.9.3/docs/start.md. Сверь SHA-256 до запуска, сохрани комплект, не перезаписывай существующие навыки. Покажи путь к CLI, результат doctor и карточку ARC-001. При конфликте остановись.
 
 ## English
 
-Use Python 3.10–3.14. Git snapshots require `git --no-lazy-fetch --version` to work. From outside your project copy **one** block below for a fresh install. For 0.9.1 see [maintenance](#maintenance) first. The full kit stays in `~/.local/share/praxislint/0.9.2`. Both skills go to `~/.agents/skills`. No admin rights, PATH or project edits needed.
+Use Python 3.10–3.14. Git snapshots require `git --no-lazy-fetch --version` to work. From outside your project copy **one** block below for a fresh install. For 0.9.2 see [maintenance](#maintenance) first. The full kit stays in `~/.local/share/praxislint/0.9.3`. Both skills go to `~/.agents/skills`. No admin rights, PATH or project edits needed.
 
-Check the [release owner and tag](https://github.com/wbe7/praxislint/releases/tag/v0.9.2). The block checks SHA-256 before extraction and execution. Someone able to replace both files at the source could also change the checksum. Never run a kit from a PR under review.
+Check the [release owner and tag](https://github.com/wbe7/praxislint/releases/tag/v0.9.3). The block checks SHA-256 before extraction and execution. Someone able to replace both files at the source could also change the checksum. Never run a kit from a PR under review.
 
-> Install and check PraxisLint v0.9.2 for Codex using https://github.com/wbe7/praxislint/blob/v0.9.2/docs/start.md. Verify SHA-256 before execution. Keep the kit, stop on conflicts and show the CLI path, doctor output and ARC-001.
+> Install and check PraxisLint v0.9.3 for Codex using https://github.com/wbe7/praxislint/blob/v0.9.3/docs/start.md. Verify SHA-256 before execution. Keep the kit, stop on conflicts and show the CLI path, doctor output and ARC-001.
 
 ## POSIX
 
@@ -32,8 +32,8 @@ from urllib.request import urlopen
 
 if sys.version_info < (3, 10):
     sys.exit('Python 3.10+ required')
-base = 'https://github.com/wbe7/praxislint/releases/download/v0.9.2/'
-kit = Path.home() / '.local/share/praxislint/0.9.2'
+base = 'https://github.com/wbe7/praxislint/releases/download/v0.9.3/'
+kit = Path.home() / '.local/share/praxislint/0.9.3'
 if kit.exists() or kit.is_symlink():
     sys.exit(f'Keep existing files. Check {kit} before retrying.')
 with urlopen(base + 'SHA256SUMS', timeout=60) as response:
@@ -70,8 +70,8 @@ from urllib.request import urlopen
 
 if sys.version_info < (3, 10):
     sys.exit('Python 3.10+ required')
-base = 'https://github.com/wbe7/praxislint/releases/download/v0.9.2/'
-kit = Path.home() / '.local/share/praxislint/0.9.2'
+base = 'https://github.com/wbe7/praxislint/releases/download/v0.9.3/'
+kit = Path.home() / '.local/share/praxislint/0.9.3'
 if kit.exists() or kit.is_symlink():
     sys.exit(f'Keep existing files. Check {kit} before retrying.')
 with urlopen(base + 'SHA256SUMS', timeout=60) as response:
@@ -106,8 +106,8 @@ else:
 
 В остальных командах перейдите в каталог комплекта. For the remaining commands start in the kit folder. In PowerShell substitute `python -X utf8` for `python3`.
 
-- POSIX — `cd "$HOME/.local/share/praxislint/0.9.2"`
-- PowerShell — `Set-Location -LiteralPath "$HOME/.local/share/praxislint/0.9.2"`
+- POSIX — `cd "$HOME/.local/share/praxislint/0.9.3"`
+- PowerShell — `Set-Location -LiteralPath "$HOME/.local/share/praxislint/0.9.3"`
 
 `doctor` проверяет Python, поддержку Git, целостность комплекта и наличие обоих навыков в выбранной папке. Откройте новую сессию и найдите `$praxislint-review` и `$praxislint-init`. Активировать второй навык следует только для согласованной работы с инструкциями. [Другие агенты](agents.md) могут читать тот же каталог.
 
@@ -127,7 +127,7 @@ python3 praxislint.py doctor --dir "$HOME/Review tools/skills"
 
 ## Offline
 
-Перенесите [praxislint.zip](https://github.com/wbe7/praxislint/releases/download/v0.9.2/praxislint.zip) и [SHA256SUMS](https://github.com/wbe7/praxislint/releases/download/v0.9.2/SHA256SUMS) в пустую папку. Сравните вывод команды со строкой для `praxislint.zip`. Только при совпадении распакуйте архив в свободное место, откройте каталог `praxislint` и выполните `python3 -B praxislint.py install --agent codex`, затем `python3 -B praxislint.py doctor`. Для другого агента выберите [имя](agents.md) в обеих командах.
+Перенесите [praxislint.zip](https://github.com/wbe7/praxislint/releases/download/v0.9.3/praxislint.zip) и [SHA256SUMS](https://github.com/wbe7/praxislint/releases/download/v0.9.3/SHA256SUMS) в пустую папку. Сравните вывод команды со строкой для `praxislint.zip`. Только при совпадении распакуйте архив в свободное место, откройте каталог `praxislint` и выполните `python3 -B praxislint.py install --agent codex`, затем `python3 -B praxislint.py doctor`. Для другого агента выберите [имя](agents.md) в обеих командах.
 
 Transfer both files above to a fresh folder. Compare the result with the `praxislint.zip` entry in SHA256SUMS. Only on a match, extract the archive into an empty location, enter `praxislint` and run the install and doctor commands above. For [another agent](agents.md) specify the same agent on both commands. GitHub source archives are for development.
 
@@ -153,29 +153,57 @@ cmd.exe /d /c "py -3 -X utf8 praxislint.py brief --html < examples/orders/notes.
 
 ## Maintenance
 
-**Обновление с 0.9.1.** Оставьте прежний комплект, контрольные точки и исходные данные для незавершённых аудитов. Продолжайте их старой версией. Закройте процессы, меняющие навыки. Выполните один раз тот же блок [POSIX](#posix) или [Windows](#windows). При наличии любого из двух навыков в стандартном каталоге он остановится после `update --dry-run`. Новый CLI останется в отдельном каталоге. Предпросмотр проверит оба навыка без записи в каталог навыков. Если увидите `Verified managed installation 0.9.1` или `Verified manual installation 0.9.1` и согласны с планом, выполните команды ниже. Для другого места установки используйте [офлайн-путь](#offline) и повторяйте исходный `--agent` или `--dir` в каждой команде.
+[Откат / Rollback](#rollback) · [Удаление / Removal](#удаление--removal)
 
-**Upgrade from 0.9.1.** Keep the old kit, original inputs and checkpoints. Resume unfinished audits there. Stop other writers. Run the same [POSIX](#posix) or [Windows](#windows) block once. When either skill is present in the default folder, the block stops after `update --dry-run`. This saves the new CLI alongside the old one and checks the installed pair without writing to the skills directory. Proceed below only after verifying the preview. For custom locations use [offline setup](#offline) with the original `--agent` or `--dir` on every command.
+Не обновляйте общую папку во время активного аудита. Для параллельной пробы распакуйте новый комплект отдельно и используйте `--dir` вне каталогов активного агента. / Keep active audits on their original kit. For a parallel trial extract separately and use `--dir` outside agent discovery paths.
+
+**Обновление с 0.9.2.** Оставьте прежний комплект, контрольные точки и исходные данные для незавершённых аудитов. Продолжайте их старой версией. Закройте процессы, меняющие навыки. Выполните один раз тот же блок [POSIX](#posix) или [Windows](#windows). При наличии любого из двух навыков в стандартном каталоге он остановится после `update --dry-run`. Новый CLI останется в отдельном каталоге. Предпросмотр проверит оба навыка без записи в каталог навыков. Если увидите `Verified managed installation 0.9.2` или `Verified manual installation 0.9.2` и согласны с планом, выполните команды ниже. Для другого места установки используйте [офлайн-путь](#offline) и повторяйте исходный `--agent` или `--dir` в каждой команде.
+
+**Upgrade from 0.9.2.** Keep the old kit, original inputs and checkpoints. Resume unfinished audits there. Stop other writers. Run the same [POSIX](#posix) or [Windows](#windows) block once. When either skill is present in the default folder, the block stops after `update --dry-run`. This saves the new CLI alongside the old one and checks the installed pair without writing to the skills directory. Proceed below only after verifying the preview. For custom locations use [offline setup](#offline) with the original `--agent` or `--dir` on every command.
 
 ```sh
-cd "$HOME/.local/share/praxislint/0.9.2" &&
+cd "$HOME/.local/share/praxislint/0.9.3" &&
 python3 -B praxislint.py update &&
 python3 -B praxislint.py doctor &&
 python3 -B praxislint.py explain ARC-001
 ```
 
 ```powershell
-Set-Location -LiteralPath "$HOME/.local/share/praxislint/0.9.2" -ErrorAction Stop
+Set-Location -LiteralPath "$HOME/.local/share/praxislint/0.9.3" -ErrorAction Stop
 python -B -X utf8 praxislint.py update
 if ($LASTEXITCODE -eq 0) { python -B -X utf8 praxislint.py doctor }
 if ($LASTEXITCODE -eq 0) { python -B -X utf8 praxislint.py explain ARC-001 }
 ```
 
-Затем откройте [новую сессию](#codex). Если проверенный комплект уже распакован, из его каталога начните с `python3 -B praxislint.py update --dry-run`. Не распаковывайте поверх старого. Для ручной пары 0.9.1 или 0.9.0 успешное обновление создаёт отметку управления. Одной отметки для замены недостаточно. При правках, ссылках, лишних или недостающих файлах сохраните всё и сравните с оригиналом. Если диагностика 0.9.0 указывает **только** на кеш, перенесите весь `praxislint-review/scripts/__pycache__` в отдельную резервную папку вне навыков, затем повторите предпросмотр.
+Затем откройте [новую сессию](#codex). Если проверенный комплект уже распакован, из его каталога начните с `python3 -B praxislint.py update --dry-run`. Не распаковывайте поверх старого. Для ручной пары 0.9.2, 0.9.1 или 0.9.0 успешное обновление создаёт отметку управления. Одной отметки для замены недостаточно. При правках, ссылках, лишних или недостающих файлах сохраните всё и сравните с оригиналом. Если диагностика 0.9.0 указывает **только** на кеш, перенесите весь `praxislint-review/scripts/__pycache__` в отдельную резервную папку вне навыков, затем повторите предпросмотр.
 
-Open a [new session](#codex). If the verified kit is already extracted, run `python3 -B praxislint.py update --dry-run` there first. Never merge kits. An exact manual 0.9.1 or 0.9.0 pair becomes managed on update. A receipt alone never authorizes replacement. Preserve and compare changed, linked, missing or extra files with the originals. For a cache-only 0.9.0 warning, move the entire `praxislint-review/scripts/__pycache__` directory to a backup outside skills and retry the preview.
+Open a [new session](#codex). If the verified kit is already extracted, run `python3 -B praxislint.py update --dry-run` there first. Never merge kits. An exact manual 0.9.2, 0.9.1 or 0.9.0 pair becomes managed on update. A receipt alone never authorizes replacement. Preserve and compare changed, linked, missing or extra files with the originals. For a cache-only 0.9.0 warning, move the entire `praxislint-review/scripts/__pycache__` directory to a backup outside skills and retry the preview.
 
-**Удаление / Removal**
+### Rollback
+
+**Возврат к 0.9.2.** Сначала завершите работу с навыками. Из CLI 0.9.3 укажите оригинальный ZIP навыков из сохранённого полного комплекта 0.9.2. Для другой папки повторите исходный `--dir` или `--agent`. Сначала проверьте план. Выполняйте следующие команды только при успешном результате предыдущей.
+
+**Back to 0.9.2.** Stop active skill users first. From the 0.9.3 CLI, point to the original 0.9.2 skills ZIP inside the saved kit. Repeat the original `--dir` or `--agent` for a custom install. Inspect the preview. Stop on errors.
+
+```sh
+old="$HOME/.local/share/praxislint/0.9.2"
+python3 -B praxislint.py rollback --skills-zip "$old/praxislint-skills.zip" --dry-run
+python3 -B praxislint.py rollback --skills-zip "$old/praxislint-skills.zip"
+python3 -B "$old/praxislint.py" doctor
+```
+
+```powershell
+$old = "$HOME/.local/share/praxislint/0.9.2"
+python -B -X utf8 praxislint.py rollback --skills-zip "$old/praxislint-skills.zip" --dry-run
+python -B -X utf8 praxislint.py rollback --skills-zip "$old/praxislint-skills.zip"
+python -B -X utf8 "$old/praxislint.py" doctor
+```
+
+Проверяются обе управляемые папки 0.9.3, отметка и закреплённый SHA-256 архива 0.9.2. Откат меняет только навыки и отметку. Выберите старую папку CLI и откройте новую сессию. Продолжайте каждое исследование исходной версией. При отсутствии старого комплекта скачайте и проверьте [0.9.2](https://github.com/wbe7/praxislint/releases/tag/v0.9.2).
+
+Rollback verifies both managed 0.9.3 directories, their receipt and the pinned SHA-256 of the 0.9.2 ZIP. It restores the skills and receipt only. Switch to the previous CLI directory and restart the agent session. Use each audit's original kit for its checkpoints.
+
+### Удаление / Removal
 
 ```sh
 python3 praxislint.py uninstall --dry-run

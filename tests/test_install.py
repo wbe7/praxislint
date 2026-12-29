@@ -91,3 +91,22 @@ class Installation(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.call('uninstall')
             self.assertTrue(extra.exists())
+
+    def test_failed_explicit_rollback_preserves_current_pair(self):
+        self.call('install')
+        current = manage.inventory(self.dest)
+        older = {k: b'previous version' for k in self.items}
+        expected = tuple(manage.digest({'SKILL.md': b'previous version'}) for _ in manage.NAMES)
+        original = Path.rename
+
+        def fail(path, target):
+            if path.parent.name == 'new' and path.name == manage.RECEIPT:
+                raise OSError('receipt unavailable')
+            return original(path, target)
+
+        with patch.object(manage, 'rollback_items', return_value=older), patch.object(
+                manage, 'V092', expected), patch.object(Path, 'rename', fail):
+            with self.assertRaisesRegex(OSError, 'receipt unavailable'):
+                manage.manage(self.dest, 'rollback', self.items, False, Path('previous.zip'))
+        self.assertEqual(manage.inventory(self.dest), current)
+        self.assertEqual(manage.receipt(self.dest), manage.MARK)

@@ -1,6 +1,7 @@
 """Offline installation of two complete skills from the current trusted kit."""
 import argparse
 import hashlib
+from io import BytesIO
 import os
 from pathlib import Path
 import shutil
@@ -8,7 +9,7 @@ import stat
 import subprocess
 import sys
 from tempfile import mkdtemp
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
 
 import bundle
 from praxislint import PRODUCT_VERSION, ROOT, VERSION, render
@@ -27,6 +28,22 @@ LEGACY = ('7afb8619e17f5395fdf18e220b334b62879d7214f8c0faddb67830a383495fc2',
 PREVIOUS = ('25cbc53d98cacad3df7c8d4212363dcbb68bf4c0676822d8e254137b4b9a83bf',
             '00f96dc21e4eb4ddb573c3b9b2c45895f446262184c6500fcd626750787b4e13')
 PREVIOUS_MARK = b'PraxisLint 0.9.1\n'
+
+
+# Published v0.9.2. Verify the archive bytes before opening a rollback ZIP.
+V092 = ('22d448e87333e9b6061680426a2ccfbef03c2a3189739fe02021165f7d254677',
+        'd5fe25cd1c7a2163b5c7ab60fd89da91ff68cea220434fd18401a1af5455b7bc')
+V092_MARK = b'PraxisLint 0.9.2\n'
+V092_ZIP = 'eeec6e3038d81523f092044407451744664aba59b95097601f81f38cac53fa48'
+
+
+def rollback_items(path):
+    check_type(path, False)
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != V092_ZIP:
+        raise ValueError('Expected the exact v0.9.2 praxislint-skills.zip. Check its SHA-256.')
+    with ZipFile(BytesIO(data)) as archive:
+        return {k: archive.read(k) for k in archive.namelist()}
 
 
 def check_type(path, directory):
@@ -111,15 +128,15 @@ def kit():
     return items
 
 
-def stage(folder, items):
+def stage(folder, items, mark):
     for key, data in items.items():
         path = folder / key
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    (folder / RECEIPT).write_bytes(MARK)
+    (folder / RECEIPT).write_bytes(mark)
 
 
-def swap(root, work, before, marker, after, remove):
+def swap(root, work, before, marker, after, remove, mark):
     """Move only known names. Keep original bytes if a rename or check fails."""
     old = work / 'old'
     old.mkdir()
@@ -137,7 +154,7 @@ def swap(root, work, before, marker, after, remove):
                     raise ValueError(f'New file at destination: {root / name}')
                 (work / 'new' / name).rename(root / name)
                 added.append(name)
-            if inventory(root) != after or receipt(root) != MARK:
+            if inventory(root) != after or receipt(root) != mark:
                 raise ValueError('Installed files differ from staged files.')
     except BaseException:
         for name in reversed(added):
@@ -149,7 +166,7 @@ def swap(root, work, before, marker, after, remove):
         raise
 
 
-def manage(root, action, items, preview):
+def manage(root, action, items, preview, rollback_zip=None):
     if os.path.lexists(root):
         check_type(root, True)
         if (root / '.praxislint-lock').exists():
@@ -163,7 +180,14 @@ def manage(root, action, items, preview):
     # Compare with our own payload, never trust paths or hashes from an installation.
     wanted = tuple(digest({key.split('/', 1)[1]: data for key, data in items.items()
                            if key.startswith(name + '/')}) for name in NAMES)
-    if current == wanted and marker in (None, MARK):
+    mark = MARK
+    if action == 'rollback':
+        if current != wanted or marker != MARK or rollback_zip is None:
+            raise ValueError('Rollback requires an unchanged managed 0.9.3 pair and the 0.9.2 skills ZIP.')
+        items = rollback_items(rollback_zip)
+        wanted, mark = V092, V092_MARK
+        print('Verified v0.9.2 skills ZIP. After rollback use the original 0.9.2 CLI.')
+    elif current == wanted and marker in (None, MARK):
         print(f'Both skills match {PRODUCT_VERSION} (' + ('managed)' if marker else 'manual)'))
         if action != 'uninstall':
             return
@@ -175,10 +199,11 @@ def manage(root, action, items, preview):
             return
         if action != 'install':
             raise ValueError('No skills here. Run install with the same --agent or --dir.')
-    elif ((current == PREVIOUS and marker in (None, PREVIOUS_MARK))
+    elif ((current == V092 and marker in (None, V092_MARK))
+          or (current == PREVIOUS and marker in (None, PREVIOUS_MARK))
           or (current == LEGACY and marker is None)):
         kind = 'managed' if marker else 'manual'
-        version = '0.9.1' if current == PREVIOUS else '0.9.0'
+        version = {V092: '0.9.2', PREVIOUS: '0.9.1', LEGACY: '0.9.0'}[current]
         print(f'Verified {kind} installation {version}. Keep the old kit for pending sessions.')
         if action != 'update':
             raise ValueError('Use update from this kit to migrate both skills together.')
@@ -202,14 +227,14 @@ def manage(root, action, items, preview):
         work = Path(mkdtemp(prefix='.praxislint-', dir=root))
         try:
             if action != 'uninstall':
-                stage(work / 'new', items)
+                stage(work / 'new', items, mark)
                 if inventory(work / 'new') != wanted:
                     raise ValueError('Staging failed. Check the destination filesystem.')
-            swap(root, work, current, marker, wanted, action == 'uninstall')
+            swap(root, work, current, marker, wanted, action == 'uninstall', mark)
         except BaseException:
             if ((work / 'old').exists() and any((work / 'old').iterdir())
                     or (work / 'new').exists() and
-                    (inventory(work / 'new') != wanted or receipt(work / 'new') != MARK)):
+                    (inventory(work / 'new') != wanted or receipt(work / 'new') != mark)):
                 print(f'Recovery files retained in {work}. Save both old/ and new/. '
                       'Restore original folders and receipt from old/ only to vacant paths '
                       'before retrying.', file=sys.stderr)
@@ -224,12 +249,15 @@ def manage(root, action, items, preview):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['install', 'doctor', 'update', 'uninstall'])
+    parser.add_argument('action', choices=['install', 'doctor', 'update', 'uninstall', 'rollback'])
+    parser.add_argument('--skills-zip', type=Path, help='Rollback only: official v0.9.2 skills ZIP')
     target = parser.add_mutually_exclusive_group()
     target.add_argument('--agent', choices=AGENTS, default='codex', help='Default: codex')
     target.add_argument('--dir', type=Path, help='Custom parent directory for both skills')
     parser.add_argument('--dry-run', action='store_true', help='Preview without writing')
     args = parser.parse_args()
+    if (args.action == 'rollback') != (args.skills_zip is not None):
+        parser.error('Use rollback with --skills-zip PATH to the v0.9.2 skills ZIP.')
     root = (args.dir or Path.home() / AGENTS[args.agent] / 'skills').expanduser().absolute()
     print(f'PraxisLint {PRODUCT_VERSION} · Catalog {VERSION} · Python {sys.version.split()[0]}')
     print('Skills directory:', root)
@@ -248,7 +276,7 @@ def main():
     try:
         items = kit()
         print('Catalog, skills and references OK.')
-        manage(root, args.action, items, args.dry_run)
+        manage(root, args.action, items, args.dry_run, args.skills_zip)
     except (ValueError, OSError, SyntaxError, BadZipFile, KeyError) as error:
         print(f'PraxisLint: {error}', file=sys.stderr)
         print('Check permissions, kit integrity and destination. See docs/start.md.', file=sys.stderr)
