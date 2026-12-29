@@ -253,10 +253,33 @@ def unconfirmed_paths(paths):
             if not path.get('context',{}).get('source')]
 
 
+def search_reserve(slots,known=0):
+    # Keep one slot for possible findings until only the last slot remains.
+    return max(known,1) if slots>1 else known
+
+
+def initial_waves(total,width,available,known=0):
+    if available is None:
+        return (total+width-1)//width
+    # Keep existing verification work reserved; assume no new findings.
+    waves=0
+    while total and available>known:
+        count=min(width,total,available-search_reserve(available,known))
+        total-=count
+        available-=count
+        waves+=1
+    return waves
+
+
 def preview(state):
     counts=Counter(t['intent'] for t in state['queue'])
     limit=state['limit']
     available=None if limit is None else limit-state['reused']
+    known=0
+    if state['reused'] and available:
+        _,data=review_inputs(state)
+        # As in advance(), sample on a copy so preview does not select checks.
+        known=len(verification(dict(state),data[0]))
     sources={}
     if 'depthPlan' in state and 'flows' in state:
         sources['flowSources']=flow_sources.check_map(state['flows'],state['depthPlan']['bounds'])
@@ -282,7 +305,7 @@ def preview(state):
                 depth=depth.preview(state['depthPlan']) if 'depthPlan' in state else None,
                 available=available,scenarios=state.get('flows',{}).get('scenarios',0),
                 initialOverflow=0 if limit is None else max(0,state['initial']-available),
-                initialWaves=(state['initial']+state['width']-1)//state['width'],
+                initialWaves=initial_waves(state['initial'],state['width'],available,known),
                 mode=state['mode'],revision=state['plan']['audit']['revision'],
                 paths=len(paths),critical=state['critical'],
                 reused=state['reused'],initial=dict(counts),initialTotal=state['initial'],
@@ -808,9 +831,7 @@ def advance(state,data,rules):
         verifying=bool(state['queue']) and state['queue'][0]['role']=='verify'
         if not verifying and slots is not None:
             # Reserve enough slots for currently known important findings.
-            reserve=len(verification(dict(state),data[0]))
-            if slots>1 and state['queue']:
-                reserve=max(1,reserve)
+            reserve=search_reserve(slots,len(verification(dict(state),data[0])))
             if slots<=reserve and reserve and state['queue']:
                 state['deferredPhase']=phase
                 state['deferred']=state['queue']

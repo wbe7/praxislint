@@ -10,6 +10,7 @@ from zipfile import ZipFile
 
 import audit
 import bundle
+import discovery
 import program as engine
 from program import program
 from test_waves import plan, verdict
@@ -28,10 +29,63 @@ def answer(job):
 
 
 class Programs(unittest.TestCase):
+    def test_preview_matches_reserved_slot_at_startup(self):
+        with TemporaryDirectory() as root:
+            def git(*args):
+                return subprocess.check_output(['git','-C',root,*args],text=True).strip()
+            git('init','-q')
+            Path(root,'cli.py').write_text('print("hello")\n')
+            git('add','cli.py')
+            git('-c','user.name=test','-c','user.email=t@example.org','commit','-qm','fixture')
+            m=discovery.discover(root,git('rev-parse','HEAD'))
+            m['audit']['operations'].append(dict(component='cli',operation='greet',entries=[],
+                paths=['run'],source='cli.py:1',effect='print',risk='low',reason='local output'))
+            for width in (1,2,3):
+                with self.subTest(width=width):
+                    options=dict(mode='exhaustive',repo=root,limit=2,width=width)
+                    preview=program(m,estimate=True,**options)
+                    self.assertEqual(preview['initial'],dict(overview=1,trace=1))
+                    self.assertEqual((preview['initialTotal'],preview['initialOverflow']),(2,0))
+                    state=program(m,**options)
+                    self.assertEqual([j['intent'] for j in state['jobs']],['overview'])
+                    state=program(state,[practice(state['jobs'][0])])
+                    self.assertEqual(state['phase'],'search')
+                    self.assertEqual([j['intent'] for j in state['jobs']],['trace'])
+                    self.assertEqual(preview['initialWaves'],state['round'])
+
+    def test_preview_wave_budget_boundaries(self):
+        for limit,waves,overflow in [(0,0,2),(1,1,1),(3,1,0)]:
+            with self.subTest(limit=limit):
+                preview=program(plan(1),mode='exhaustive',estimate=True,limit=limit,width=3)
+                self.assertEqual((preview['initialTotal'],preview['initialOverflow']),(2,overflow))
+                self.assertEqual(preview['initialWaves'],waves)
+
+    def test_preview_reserves_reused_pass_without_sampling_it(self):
+        p=plan(2)
+        for sampled,limit,waves in [(True,4,0),(True,5,1),(False,5,2)]:
+            with self.subTest(sampled=sampled,limit=limit):
+                old=audit.audit(p,limit=5,width=3)
+                old=audit.audit(old,[practice(j,sample()) if sampled and 'ARC' in j['areas']
+                                     else practice(j) for j in old['jobs']])
+                opts=dict(mode='exhaustive',reuse=old,size=1,width=2,limit=limit)
+                state=engine.start(p,**opts)
+                before=deepcopy(state)
+                preview=engine.preview(state)
+                self.assertEqual(state,before)
+                self.assertEqual((preview['reused'],preview['initial']),(3,dict(trace=2)))
+                self.assertEqual((preview['initialTotal'],preview['initialOverflow']),(2,5-limit))
+                dispatched=program(p,**opts)
+                for _ in range(waves):
+                    self.assertEqual([j['intent'] for j in dispatched['jobs']],['trace'])
+                    dispatched=program(dispatched,[dict(token=dispatched['jobs'][0]['token'],subjects=[])])
+                self.assertEqual([j['role'] for j in dispatched['jobs']],['verify'] if sampled else [])
+                self.assertEqual(preview['initialWaves'],waves)
+
     def test_preview_and_map_ceiling(self):
         p=plan(101)
         preview=program(p,estimate=True,mode='exhaustive',size=2,critical=['E1'])
         self.assertEqual(preview['initial'],dict(overview=8,trace=51,independent=1))
+        self.assertEqual(preview['initialWaves'],30)
         self.assertIsNone(preview['limit'])
         self.assertEqual(program(p,mode='quick')['jobs'],[])
         for mode,n in [('deep',15),('standard',4),('full',40)]:
