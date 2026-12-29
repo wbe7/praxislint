@@ -1014,8 +1014,9 @@ def context(data,compact=False):
     yield 'Охват аудита', data['completion']
     for warning in review_status.conflict_lines(data.get('entryConflicts', []), lambda ru,en: ru):
         yield 'Неоднозначность входа', warning
-    for effect in data.get('investigations', []):
-        yield 'Расследовать до передачи', review_status.effect_line(effect)
+    if data.get('investigations'):
+        yield 'Расследовать до передачи', str(len(data['investigations']))
+        yield from review_status.investigation_rows(data['investigations'], data, lambda ru,en: ru)
     yield 'Дата оценки', data['asOf'] or 'не указана'
     if data['stage']:
         yield 'Этап', data['stage']
@@ -1233,7 +1234,7 @@ def html(data,*,plan=None):
     page += ['</nav></header>', f'<p class="notice">{NOTICE}</p>']
     if plan is not None:
         page.append('<article><h2>С чего начать</h2>'+listing(advice(plan))+'</article>')
-    page.append(review_status.investigation_html(data.get('investigations'), data['items'], lambda ru,en: ru))
+    page.append(review_status.investigation_html(data.get('investigations'), data, lambda ru,en: ru))
     page.append('<article>' + listing(context(dict(data, investigations=[]))) + '</article>')
     anchors = {item['key']: n for n,item in enumerate(data['items'])}
     for n, (title, cards) in enumerate(groups):

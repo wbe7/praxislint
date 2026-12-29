@@ -157,7 +157,7 @@ def decisions(data, tr):
         body.append('<section class="notice"><h2>' + tr('Неоднозначные входы','Ambiguous entries')
                     + '</h2>' + listing(list(review_status.conflict_lines(data['entryConflicts'], tr))) + '</section>')
     body.append(review_status.investigation_html(
-        data['investigations'], data.get('backlog', {}).get('items', []), tr))
+        data['investigations'], data.get('backlog', {'questions':data['program']['checks']}), tr))
     return ''.join(body)
 
 
@@ -224,7 +224,8 @@ def tasks(data, tr, sections):
                         '</div><div>' + fields(fix) + '</div></div>')
         if item['reviewReasons'] or item['handoffBlockers']:
             steps = item.get('nextChecks', [])
-            body.append('<footer>' + listing(item['reviewReasons'] + item['handoffBlockers']) +
+            holds = review_status.hold_labels(item['handoffBlockers'], tr)
+            body.append('<footer>' + listing([*item['reviewReasons'], *holds]) +
                         ('<details><summary>' + tr('Все проверки','All checks') + f' ({len(steps)})</summary>'
                          + listing(steps) + '</details>' if steps else '') + '</footer>')
         body.append(fold(f'proof-{i}', tr('Свидетельства и решение','Evidence and decision'),
@@ -293,6 +294,7 @@ def records(data, tr, sections, appendices):
                    tr('Главные риски','Main risks'), tr('Направления в выборке','Sample by area'),
                    tr('Пробелы и следующие проверки','Gaps and next checks'), tr('Предложения','Proposals'),
                    tr('Сейчас','Now'), tr('Затем','Next'), tr('Отложить','Later')}
+    represented.add(tr('Расследовать до передачи','Investigate before handoff'))
     represented.update(task['key'] + ' · ' + task['priority'] for task in data['tasks'])
     body = ['<section id="records"><h2>', tr('Основания и приложения','Evidence and appendices'), '</h2>']
     if 'sampleWarning' in data:

@@ -1,7 +1,7 @@
 """Read-only explanations of the existing coverage and handoff decisions."""
 from collections import Counter
 
-from assessment import require
+from assessment import array, require
 from discovery import fingerprint
 
 
@@ -77,6 +77,20 @@ def investigations(report):
     return sorted(result, key=lambda item: (item['purpose'] != 'investigate', item.get('reviewedPriority', 'Z')))
 
 
+def question_links(reviews, questions):
+    """Evidence indices were selected by the gate. Never match by wording or infer a merge."""
+    links = {}
+    for group in reviews:
+        for n in group['questions']:
+            link = links.setdefault(n, dict(question=n, status=questions[n]['status'], via=[], reviewRefs=[]))
+            link['reviewRefs'].append(group['ref'])
+            if group['kind'] not in link['via']:
+                link['via'].append(group['kind'])
+            if isinstance(questions[n].get('key'), str):
+                link['key'] = questions[n]['key']
+    return list(links.values())
+
+
 def held_effects(board):
     """Project reviewed FAIL evidence only after handoff and planning inputs are final."""
     groups = {g['ref']: g for g in board['handoffReviews']}
@@ -100,11 +114,14 @@ def held_effects(board):
             relevant = [g for g in reviews if any(
                 m['key'] == key and set(indices).intersection(m['evidence']) for m in g['members'])]
             peers = sorted({m['key'] for g in relevant for m in g['members'] if m['key'] != key})
-            question = next((n for g in relevant for n in g['questions']), None)
+            links = question_links(relevant, board['questions'])
+            question = links[0]['question'] if links else None
             if question is not None:
                 first = board['questions'][question]['nextCheck']
             elif any(g['kind'] in ('root', 'work') for g in relevant):
                 first = 'Сравните проявления на одном контрольном примере. Сохраняется ли одно без другого?'
+            elif reviews and not relevant:
+                first = 'Сверьте блокировку всей карточки. К этому свидетельству отдельный вопрос не привязан.'
             else:
                 first = item['nextChecks'][0]
             yield dict(key=row.get('key') or key, itemKey=key, evidence=indices,
@@ -113,7 +130,7 @@ def held_effects(board):
                        cause=row['cause'], consequence=row['consequence'], review=row['decision'],
                        reviewedPriority=row['priority'], readyForHandoff=False,
                        blockers=list(item['handoffBlockers']), relatedItems=peers,
-                       firstQuestion=question, nextCheck=first)
+                       firstQuestion=question, questionLinks=links, nextCheck=first)
 
 
 def investigation_queue(report, board):
@@ -202,8 +219,139 @@ def proposal_counts(data, tr):
             sum(i['readyForHandoff'] and i['lane'] == 'accepted' for i in items))
 
 
-def investigation_html(effects, items, tr):
+def hold_labels(blockers, tr):
+    """Translate standard explanations for display only. Preserve project wording."""
+    english = {
+        'Остались вопросы по проверке или первопричине': 'Open questions about the check or potential cause',
+        'Проверьте ссылки сценария и связанных проверок': 'Verify scenario and check citations',
+        'Сверить другие карточки с этой первопричиной': 'Compare cards with the same reported root cause',
+        'Не все ключи для объединения найдены': 'Missing original merge keys',
+        'Уточните входы и состав проверок гарантии': 'Confirm inputs and checks for the guarantee',
+        'Нет полной независимой проверки качества': 'Incomplete independent review',
+        'Завершите сверку причин': 'Finish matching causes',
+        'Сверьте повторы одного эффекта и согласуйте общую правку и приёмку':
+            'Compare repeated effects and agree on the change and acceptance checks',
+        'Совпадает правка. Сверьте все условия приёмки': 'Same proposed fix. Compare acceptance checks',
+    }
+    for reason in blockers:
+        start, sep, tail = reason.partition(' · ')
+        yield tr(reason, english.get(start, start) + sep + tail)
+
+
+def question_details(row, kinds, claim, by_key, risk, tr, matches=()):
+    reasons = {
+        'check': tr('Совпали правило, область и объект', 'Same rule, scope and target'),
+        'mapped': tr('Один вход на карте и правило', 'Same mapped input and rule'),
+        'entry': tr('Общий вход контракта', 'Shared contract entry'),
+        'location': tr('Ссылка на свидетельство проверки', 'Reference to check evidence'),
+        'root': tr('Одна группа проверки причин', 'Same cause review group'),
+        'work': tr('Совпадение предлагаемой работы', 'Matching proposed work'),
+        'legacy': tr('Совпадение по прежней привязке', 'Legacy binding match'),
+        'heldBy': tr('Прямая блокировка в экспорте', 'Explicit hold in export'),
+    }
+    review = row.get('independentReview', {})
+    require(isinstance(review, dict), 'Malformed question review')
+    identity = [row.get('key'), row['id'], row['target'], row['status'],
+                review.get('decision') or row.get('decision'), row['source']]
+    yield tr('Связанный вопрос','Related question'), ' · '.join(v for v in identity if isinstance(v,str) and v)
+    if claim:
+        yield tr('Проверяемая версия','Claim under review'), claim['cause'] + ' → ' + claim['consequence']
+    if isinstance(row.get('aspect'), str):
+        yield tr('Аспект','Aspect'), row['aspect']
+    if isinstance(row.get('reportedStatus'), str):
+        yield tr('Исходный ответ','Originally reported'), row['reportedStatus']
+        for key in array(row.get('relatedChecks', [])):
+            other = by_key.get(key) if isinstance(key, str) else None
+            if other and isinstance(other.get('reportedStatus'), str):
+                yield tr('Другое свидетельство','Other evidence'), ' · '.join(
+                    [key, other['source'], other['reportedStatus'], tr('сейчас','now'), other['status']])
+    source = review.get('source') or row.get('verification')
+    if isinstance(source, str) and source and source not in (row['source'], row['nextCheck']):
+        yield tr('Сверка вопроса','Question review'), source
+    control = review.get('counterexample') or row.get('counterexample')
+    if isinstance(control, str) and control:
+        yield tr('Контрпример','Counterexample'), control
+    basis = [reasons[k] for k in kinds]
+    for match in matches:
+        # Display only the gate's own input. The question may cover other operations.
+        fields = [match.get(k) for k in ('component', 'operation', 'label', 'source')]
+        name = ' · '.join(dict.fromkeys(v for v in fields if isinstance(v, str) and v))
+        if name and name not in basis:
+            basis.append(name)
+    yield tr('Основание связи','Link basis'), ' · '.join(basis)
+    yield tr('Запрос проверки','Requested check'), row['nextCheck']
+    if 'location' in kinds:
+        check = tr('Подтверждает ли эта ссылка условие проверки в той же ревизии?',
+                   'Does this citation support the condition in the same revision?')
+    else:
+        check = tr('При том же входе возможен ли эффект без условия из вопроса? '
+                   'Сверьте механизмы независимо до объединения.',
+                   'On the same input, can the effect occur without the condition in the question? '
+                   'Check the mechanisms independently before grouping.')
+    peer = row.get('key') if isinstance(row.get('key'), str) else row['id']
+    yield tr('Проверка связи','Link check'), f"{risk} ↔ {peer} · {check}"
+
+
+def traces(effects, board, tr):
+    """Join once for the reading views. Keep long questions in one place in JSON."""
+    questions = board.get('questions', [])
+    counts = Counter(q['key'] for q in questions if isinstance(q.get('key'), str))
+    by_key = {q['key']:q for q in questions if isinstance(q.get('key'), str) and counts[q['key']] == 1}
+    claims = {e['key']:e for e in effects if 'itemKey' not in e}
+    items = {i['key']:i for i in board.get('items', [])}
+    reviews = {g['ref']:g for g in board.get('handoffReviews', [])}
+    for effect in effects:
+        item = items.get(effect.get('itemKey'))
+        links = []
+        facts = [(tr('Наблюдение','Observation'), ' · '.join(filter(None, [
+            effect['target'], effect['source'], effect.get('status'), effect['review'], effect['cause']])))]
+        if item:
+            for n in effect['evidence']:
+                row = item['evidence'][n]
+                fields = [row['verification']]
+                if row['source'] != effect['source']:
+                    fields.insert(0, row['source'])
+                facts.append((tr('Независимая сверка','Independent review'), ' · '.join(fields)))
+                facts.append((tr('Контрпример к риску','Risk counterexample'), row['counterexample']))
+            for link in effect.get('questionLinks', []):
+                question = questions[link['question']]
+                claim = claims.get(link['key']) if link.get('key') in by_key else None
+                # Older boards can lack handoffReviews. Never guess the input.
+                matches = (reviews[ref]['match'] for ref in link.get('reviewRefs', []) if ref in reviews)
+                links.append(list(question_details(question, link['via'], claim, by_key, effect['key'], tr, matches)))
+        else:
+            peer = by_key.get(effect.get('heldBy'))
+            if peer and peer.get('category') == 'question':
+                links.append(list(question_details(peer, ['heldBy'], claims.get(peer['key']), by_key, effect['key'], tr)))
+        if links:
+            facts.append((tr('Проверка риска','Risk check'), effect['key'] + ' · ' + tr(
+                'Сопоставьте исходный вход с контрольным без указанного условия. В каком случае воспроизводится последствие?',
+                'Compare the original input with a control lacking the reported condition. Which reproduces the effect?')))
+        else:
+            step = effect['nextCheck']
+            if item and effect['relatedItems']:
+                step = tr(step, 'Compare both effects on one control input. Can one occur without the other?')
+            elif item and item.get('reviewRefs') and effect.get('questionLinks') == []:
+                step = tr(step, 'Review the hold on the whole card. No separate question is linked to this evidence.')
+            facts.append((tr('Первый шаг','First step'), step))
+        yield effect, facts, links
+
+
+def investigation_rows(effects, board, tr):
+    for effect, facts, links in traces(effects, board, tr):
+        label = ' · '.join(filter(None, [effect.get('reviewedPriority'),effect['key'],effect['id']]))
+        yield tr('Последствие','Consequence'), label + ' · ' + effect['consequence']
+        if 'itemKey' in effect:
+            yield tr('Передача приостановлена','Handoff blocked'), ' · '.join(
+                [effect['itemKey'], *hold_labels(effect['blockers'], tr)])
+        yield from facts
+        for link in links:
+            yield from link
+
+
+def investigation_html(effects, board, tr):
     from html import escape as esc
+    items = board.get('items', [])
     if not effects:
         return ''
     index = {item['key']: n for n, item in enumerate(items)}
@@ -216,7 +364,10 @@ def investigation_html(effects, items, tr):
               'Blocked cards and open questions. The first step does not clear other holds.')
     body = [f'<section id="investigations"><h2>{title} <small>{len(effects)}</small></h2>',
             f'<p class="muted">{hint}</p>']
-    for pos, effect in enumerate(effects):
+    def fields(pairs):
+        return ''.join('<p><b>' + esc(k) + '</b> · ' + esc(v) + '</p>' for k,v in pairs)
+
+    for pos, (effect, facts, questions) in enumerate(traces(effects, board, tr)):
         label = ' · '.join(filter(None, [effect.get('reviewedPriority'), effect['key'], effect['id']]))
         expanded = ' open' if len(effects) <= 5 or pos < 2 else ''
         if 'itemKey' in effect:
@@ -229,7 +380,7 @@ def investigation_html(effects, items, tr):
         if 'itemKey' in effect:
             n = index[effect['itemKey']]
             item = items[n]
-            body.append('<p>' + esc(' · '.join(effect['blockers'])) + '</p>')
+            body.append('<p>' + esc(' · '.join(hold_labels(effect['blockers'], tr))) + '</p>')
             peers = effect['relatedItems']
             if peers:
                 links = ', '.join(f'<a href="#card-{index[k]}">{esc(", ".join(labels.get(k, [k])))}</a>'
@@ -237,12 +388,16 @@ def investigation_html(effects, items, tr):
                 if len(peers) > 3:
                     links += ' +' + str(len(peers)-3)
                 body.append('<p>' + tr('Возможная связь, отдельно', 'Possible link, kept separate') + ' · ' + links + '</p>')
-            body.append('<p><b>' + tr('Первый шаг', 'First step') + '</b> · ' + esc(effect['nextCheck']) + '</p>')
+        body.append(fields(facts))
+        if questions:
+            body.append(fields(questions[0]))
+            if len(questions) > 1:
+                body.append('<details><summary>' + tr('Другие вопросы','Other questions') +
+                            f' ({len(questions)-1})</summary>')
+                body.extend('<div>' + fields(q) + '</div>' for q in questions[1:])
+                body.append('</details>')
+        if 'itemKey' in effect:
             body.append(f'<a href="#card-{n}">' + tr('Карточка и все проверки','Card and all checks') +
                         f' ({len(item["nextChecks"])})</a>')
-        else:
-            body.append('<p>' + esc(effect['nextCheck']) + '</p>')
-        body.append('<details><summary>' + tr('Основание', 'Evidence') + '</summary><p>' +
-                    esc(' · '.join([effect['target'], effect['source'], effect['cause'], effect['review']])) +
-                    '</p></details></details>')
+        body.append('</details>')
     return ''.join(body) + '</section>'

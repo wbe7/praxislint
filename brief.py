@@ -18,6 +18,63 @@ TASK = 'key target basis source cause consequence priority reason fix acceptance
 STATUS = ('PAUSED', 'INCOMPLETE', 'COMPLETE_WITH_GAPS', 'COMPLETE')
 
 
+def task_position(task, field):
+    # Never print a user-supplied ref or a raw malformed location in an error.
+    prefix = task['key'] + '.' + field
+    ref = task.get('ref', '')
+    if isinstance(ref, str) and re.fullmatch(r'F[0-9]{1,12}\.[0-9]{1,12}@[a-f0-9]{20}', ref):
+        prefix += ' · ' + ref.partition('@')[0]
+    return prefix
+
+
+def task_location(task, field, lang):
+    from evidence import safe_path
+    value = task.get(field)
+    try:
+        location(value)
+    except ValueError:
+        path, _, line = value.rpartition(':') if isinstance(value, str) else ('', '', '')
+        where = task_position(task, field)
+        if path and not safe_path(path):
+            if re.fullmatch('[1-9][0-9]{0,7}', line):
+                where += ' · …:' + line
+            hint = ('Путь исключён или недопустим. Сохраните исходный путь для ручной сверки. '
+                    'Не подставляйте сокращённое имя.' if lang == 'ru' else
+                    'Restricted or invalid path. Keep the original path for manual review. '
+                    'Do not substitute a shorter name.')
+        else:
+            hint = ('Нужен формат file:line с одним номером строки от 1 до 99999999 без ведущих нулей.'
+                    if lang == 'ru' else
+                    'Expected file:line with a single line number from 1 to 99999999 and no leading zeros.')
+        if field == 'at':
+            hint += (' Сверьте ref и source этого наблюдения в --program.'
+                     if lang == 'ru' else ' Check ref and this observation’s source in --program.')
+        raise ValueError(where + ' · ' + hint) from None
+
+
+def bind_address(task, row, lang):
+    # Only the existing binding parser decides membership. No worktree reads,
+    # suffix matching or proposals based on another observation's coordinates.
+    addresses = cited_addresses(row['source'], binding=True)
+    path, _, number = task['at'].rpartition(':')
+    spans = [(first,last) for name,first,last in addresses if name == path]
+    if any(first <= int(number) <= last for first,last in spans):
+        return addresses
+    where = task_position(task, 'at') + ' · ' + task['at']
+    hint = ('Сверьте ref и source этой проверки в --program. Нужна одна подтверждённая строка того же файла.'
+            if lang == 'ru' else
+            'Check ref and this observation’s source in --program. Use one supported line of the same file.')
+    if spans:
+        ranges = ', '.join(str(a) if a == b else f'{a}-{b}' for a,b in spans[:3])
+        hint += (' Указанные строки' if lang == 'ru' else ' Cited lines') + ' · ' + ranges
+        if len(spans) > 3:
+            hint += ' …'
+    elif not addresses:
+        hint += (' Нет допустимой привязки. Оставьте вопрос открытым для ручной сверки.'
+                 if lang == 'ru' else ' No eligible coordinates. Keep the question open for manual review.')
+    raise ValueError(where + ' · Address absent · ' + hint)
+
+
 def validate_notes(notes, codes):
     fields(notes, 'format lang revision scope limits tldr keep risks first areas gaps tasks roadmap', 'residual')
     require(notes['format'] == NOTES, 'Expected ' + NOTES)
@@ -33,17 +90,17 @@ def validate_notes(notes, codes):
         text(finding)
     keys = set()
     for task in array(notes['tasks']):
-        fields(task, 'key ref at reason counterexample' if isinstance(task, dict) and 'ref' in task else TASK)
+        require(isinstance(task, dict), 'Expected task')
+        key = task.get('key')
+        require(isinstance(key, str) and re.fullmatch('T[1-9][0-9]*', key) and key not in keys,
+                'Expected unique T1, T2, ...')
+        keys.add(key)
+        task_location(task, 'at' if 'ref' in task else 'source', notes['lang'])
+        fields(task, 'key ref at reason counterexample' if 'ref' in task else TASK)
         for value in task.values():
             text(value)
-        key = task['key']
-        require(re.fullmatch('T[1-9][0-9]*', key) and key not in keys, 'Expected unique T1, T2, ...')
-        keys.add(key)
-        if 'ref' in task:
-            location(task['at'])
-            continue
-        require(task['priority'] in ('P0', 'P1', 'P2', 'P3'), 'Expected P0 to P3')
-        location(task['source'])
+        if 'ref' not in task:
+            require(task['priority'] in ('P0', 'P1', 'P2', 'P3'), 'Expected P0 to P3')
     roadmap = notes['roadmap']
     fields(roadmap, 'next later')
     strings(roadmap['next'])
@@ -141,10 +198,7 @@ def reconcile(data):
             if 'independentReview' in row:
                 link['priorReview'] = deepcopy(row['independentReview'])
         if task:
-            addresses = cited_addresses(row['source'], binding=True)
-            path, _, number = task['at'].rpartition(':')
-            require(any(path == name and first <= int(number) <= last for name, first, last in addresses),
-                    'Address absent from this observation')
+            addresses = bind_address(task, row, data['lang'])
             link.update(proposal=task['key'], reason=task['reason'], at=task['at'],
                         authorCounterexample=task['counterexample'])
         if 'draft' in claim:
@@ -176,7 +230,11 @@ def reconcile(data):
         causes.append(link)
         # Several checks can legitimately support the same root cause.
         seen.add(tuple(text(link[k]) for k in ('target', 'cause', 'consequence')))
-    require(not aliases, 'Unknown or stale proposal reference. Check the object and revision')
+    if aliases:
+        task = next(iter(aliases.values()))
+        hint = ('Ссылка устарела или не найдена. Сверьте ref, объект и ревизию в --program.'
+                if data['lang'] == 'ru' else 'Unknown or stale proposal reference. Check the object and revision in --program.')
+        raise ValueError(task_position(task, 'ref') + ' · ' + task['at'] + ' · ' + hint)
     residual_keys = set()
     for task in standalone:
         if 'ref' not in task:
@@ -394,8 +452,9 @@ def sections(data):
             yield label('Неоднозначные входы','Ambiguous entries'), listing(
                 list(review_status.conflict_lines(data['entryConflicts'], label)))
         if data['investigations']:
-            yield label('Расследовать до передачи','Investigate before handoff'), listing(
-                [review_status.effect_line(i) for i in data['investigations']])
+            source = data.get('backlog', {'questions':report['checks']})
+            yield label('Расследовать до передачи','Investigate before handoff'), list(
+                review_status.investigation_rows(data['investigations'], source, label))
         if 'expected' in report:
             coverage.extend(('expected.' + k, compact(report['expected'][k]))
                             for k in ('counts', 'open'))
@@ -411,7 +470,7 @@ def sections(data):
             card = [('readyForHandoff', compact(item['readyForHandoff'])),
                     ('lane', item['lane']), (decision, compact(item['decision']))]
             card.extend(('reviewReasons', reason) for reason in item['reviewReasons'])
-            card.extend(('handoffBlockers', reason) for reason in item['handoffBlockers'])
+            card.extend(('handoffBlockers', reason) for reason in review_status.hold_labels(item['handoffBlockers'],label))
             card.extend(('nextCheck', step) for step in item.get('nextChecks', []))
             for observation in item['evidence']:
                 card.extend((k, observation[k]) for k in (
