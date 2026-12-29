@@ -16,6 +16,24 @@ class Bundle(unittest.TestCase):
         self.output = Path(tmp.name) / 'bundle.zip'
         self.items = dict(bundle.files())
 
+    def test_public_tree_matches_archive(self):
+        bundle.check_tree(bundle.ROOT / 'skills', self.items)
+        root = self.output.parent / 'skills'
+        bundle.check_tree(root, self.items, sync=True)
+        path = root / bundle.INIT / 'SKILL.md'
+        for alter in (lambda: path.write_bytes(b'stale'), path.unlink):
+            alter()
+            with self.assertRaisesRegex(ValueError, 'Stale'):
+                bundle.check_tree(root, self.items)
+            bundle.check_tree(root, self.items, sync=True)
+            bundle.check_tree(root, self.items)
+        extra = root / 'mine.md'
+        extra.write_bytes(b'mine')
+        for sync in (False, True):
+            with self.assertRaisesRegex(ValueError, 'Unexpected'):
+                bundle.check_tree(root, self.items, sync=sync)
+            self.assertEqual(extra.read_bytes(), b'mine')
+
     def test_reproducible_archive(self):
         bundle.build(self.output)
         original = self.output.read_bytes()

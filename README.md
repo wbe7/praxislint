@@ -2,7 +2,7 @@
 
 **A linter for engineering practices, not just code.**  ·  [Русская версия](README.ru.md)
 
-[![Release](https://img.shields.io/badge/release-v0.9.3-08796d)](https://github.com/wbe7/praxislint/releases/tag/v0.9.3)
+[![Release](https://img.shields.io/badge/release-v0.9.4-08796d)](https://github.com/wbe7/praxislint/releases/tag/v0.9.4)
 [![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.14-285778)](docs/agents.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-505969)](LICENSE)
 [![Compatibility](https://github.com/wbe7/praxislint/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/wbe7/praxislint/actions/workflows/compatibility.yml)
@@ -11,11 +11,17 @@ A store accepts one order. Its warehouse reserves stock twice. Would your review
 
 PraxisLint helps you or your AI agent trace the effect across components, decide which practices apply and turn evidence into a prioritized plan. Recheck fixes and spot regressions on the next revision.
 
-**[Read the sample audit](examples/orders/report.en.md)** · [Download v0.9.3](https://github.com/wbe7/praxislint/releases/tag/v0.9.3) · [Install guide](docs/start.md#english)
+**[Read the sample audit](examples/orders/report.en.md)** · [Download v0.9.4](https://github.com/wbe7/praxislint/releases/tag/v0.9.4) · [Install guide](docs/start.md#english)
 
 ## Get started
 
-**Install for Codex** · Copy one verified-download block for [macOS / Linux](docs/start.md#posix) or [PowerShell](docs/start.md#windows). Requires Python 3.10–3.14. Already on 0.9.2? [Preview the upgrade](docs/start.md#maintenance).
+**New to PraxisLint on Codex?** Use Node.js with npx, Git and Python 3.10–3.14. If either skill exists in `~/.agents/skills`, [use its original installer](docs/skills.md#maintenance).
+
+```sh
+npx skills@1.13.1 add wbe7/praxislint -g -a codex --skill praxislint-review praxislint-init
+```
+
+[Install one skill or pin a version](docs/skills.md) · [Full CLI, offline setup and rollback](docs/start.md#english)
 
 Open a new Codex session in your project. Choose an authorized commit and ask for a read-only review.
 
@@ -55,7 +61,7 @@ Open <code>catalog.html</code> locally. Choose a scenario and inspect how the ev
 |---|---|
 | Python 3.10–3.14 | Standard library. Git with `--no-lazy-fetch` for local committed snapshots. |
 | Ubuntu · macOS · Windows | [Selected CI combinations and limits](docs/agents.md#platforms). |
-| Codex · Claude Code | Skill discovery verified with PraxisLint 0.9.3 in Codex and 0.9.1 in Claude Code. |
+| Codex · Claude Code | Skill discovery verified with PraxisLint 0.9.4 in Codex and 0.9.1 in Claude Code. |
 | OpenClaw · Cursor · Gemini CLI | Documented paths and local kit checks. [Agent setup](docs/agents.md). |
 
 The CLI runs locally without an API key. Your agent may send context to its provider. Confirm permissions before opening private code. The catalog, rule cards and some advanced protocols are in Russian.

@@ -1,3 +1,12 @@
+# PraxisLint v0.9.4 · 2026-12-29
+
+[Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.4) · [Skills CLI](docs/skills.md) · [ZIP](docs/start.md#maintenance)
+
+- Оба навыка можно установить из GitHub вместе или по одному. CI сверяет каждый файл в `skills/` с ZIP. Справочники и исполняемые файлы уже внутри.
+- Обновление из ZIP принимает неизменённую пару 0.9.3. Откат поддерживает 0.9.3 и 0.9.2. При наличии записей Skills CLI в стандартном каталоге Codex установщик откажется менять файлы.
+- Install either skill or both directly from GitHub. The generated folders match the release skills ZIP. Search results depend on the external directories.
+- The full installer upgrades an unchanged 0.9.3 pair and can restore 0.9.3 or 0.9.2. Keep the original kit for active audits. Audit logic and the practice catalog are unchanged.
+
 # PraxisLint v0.9.3 · 2026-12-29
 
 [Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.3) · [Обновление / Upgrade](docs/start.md#maintenance) · [Откат / Rollback](docs/start.md#rollback)

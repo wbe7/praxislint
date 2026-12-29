@@ -54,13 +54,10 @@ def build(output):
             path = work / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-        for cmd in (['praxislint.py','check'], ['bundle.py']):
+        for cmd in (['praxislint.py','check'], ['bundle.py', '--check']):
             subprocess.run([sys.executable, '-B', *cmd], cwd=work, check=True)
         skills = 'praxislint-skills.zip'
         items[skills] = (work / skills).read_bytes()
-        with ZipFile(work / skills) as archive:
-            for name in archive.namelist():
-                items['skills/' + name] = archive.read(name)
     items['REVISION'] = (revision + '\n').encode()
     items['CONTENTS.sha256'] = ''.join(
         f'{hashlib.sha256(data).hexdigest()}  {name}\n'

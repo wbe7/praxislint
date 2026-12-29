@@ -1,4 +1,5 @@
 """Собрать два автономных навыка из проверенного каталога."""
+import argparse
 from collections import defaultdict
 import hashlib
 from pathlib import Path, PurePosixPath
@@ -190,5 +191,39 @@ def build(output=Path('praxislint-skills.zip')):
         staged.unlink(missing_ok=True)
 
 
+def check_tree(root, expected, *, sync=False):
+    """Compare the public Git skills with the ZIP inputs. Never prune foreign files."""
+    if root.is_symlink():
+        raise ValueError(f'Unexpected link: {root}')
+    found = set()
+    for path in root.rglob('*'):
+        if path.is_symlink() or not (path.is_dir() or path.is_file()):
+            raise ValueError(f'Unexpected entry: {path}')
+        if path.is_file():
+            found.add(path.relative_to(root).as_posix())
+    extra = found - expected.keys()
+    if extra:
+        raise ValueError(f'Unexpected files in skills/: {sorted(extra)}')
+    for name, data in expected.items():
+        path = root / name
+        if name in found and path.read_bytes() == data:
+            continue
+        if not sync:
+            raise ValueError(f'Stale skills/{name}. Run python bundle.py --sync')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+            tmp.write(data)
+        Path(tmp.name).replace(path)
+
+
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--sync', action='store_true', help='Regenerate skills/ from the ZIP')
+    mode.add_argument('--check', action='store_true', help='Require skills/ to match the ZIP')
+    args = parser.parse_args()
     build()
+    if args.check or args.sync:
+        with ZipFile('praxislint-skills.zip') as archive:
+            check_tree(ROOT / 'skills', {n: archive.read(n) for n in archive.namelist()},
+                       sync=args.sync)

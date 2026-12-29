@@ -16,20 +16,20 @@ def setup_example(kit, guide, profile, *, preview=False):
     shell, language, name = (('pwsh', 'powershell', 'install.ps1') if os.name == 'nt'
                              else ('sh', 'sh', 'install.sh'))
     block = guide.read_text(encoding='utf8').split('```' + language + '\n', 1)[1].split('```', 1)[0]
-    url = 'https://github.com/wbe7/praxislint/releases/download/v0.9.3/'
+    url = 'https://github.com/wbe7/praxislint/releases/download/v0.9.4/'
     if block.count(url) != 1:
         raise AssertionError('Unexpected download location')
     command = profile / name
     command.write_text(block.replace(url, kit.as_uri() + '/'), encoding='utf8')
     cmd = [shell, '-NoProfile', '-File', command] if os.name == 'nt' else [shell, command]
     result = subprocess.run(cmd, cwd=profile, env=env, capture_output=True)
-    expected = b'Preview only' if preview else b'Both skills match 0.9.3'
+    expected = b'Preview only' if preview else b'Both skills match 0.9.4'
     assert result.returncode == 0 and expected in result.stdout, result
-    assert (profile / '.local/share/praxislint/0.9.3/praxislint.py').is_file()
+    assert (profile / '.local/share/praxislint/0.9.4/praxislint.py').is_file()
     assert (profile / '.agents/skills/praxislint-review/scripts/runner.py').is_file()
 
 
-def check(build, home, previous=None, managed=None, latest=None):
+def check(build, home, previous=None, managed=None, v092=None, v093=None):
     for line in (build / 'SHA256SUMS').read_text().splitlines():
         digest, name = line.split('  ')
         assert hashlib.sha256((build / name).read_bytes()).hexdigest() == digest
@@ -143,8 +143,8 @@ def check(build, home, previous=None, managed=None, latest=None):
         assert 'managed installation 0.9.1' in run('update', '--dry-run')
         assert snapshot() == before
         run('update')
-        assert 'Both skills match 0.9.3' in run('doctor')
-        assert marker.read_bytes() == b'PraxisLint 0.9.3\n'
+        assert 'Both skills match 0.9.4' in run('doctor')
+        assert marker.read_bytes() == b'PraxisLint 0.9.4\n'
         assert 'ARC-001' in run('explain', 'ARC-001', entry=runner)
         assert json.loads(run('brief', data=source, entry=runner)) == baseline
         assert 'id="tasks"' in run('brief', '--html', data=source, entry=runner)
@@ -163,18 +163,21 @@ def check(build, home, previous=None, managed=None, latest=None):
         run('doctor')
         run('uninstall')
         print('Managed and manual v0.9.1 migration, unchanged JSON and old session OK')
-    if latest:
-        assert hashlib.sha256(latest.read_bytes()).hexdigest() == (
-            'e07c98b4e5414c3fed67b80388ab32a3db1be487853c1b86b12145516c580acc')
+    for latest, version, sha in (
+            (v092, '0.9.2', 'e07c98b4e5414c3fed67b80388ab32a3db1be487853c1b86b12145516c580acc'),
+            (v093, '0.9.3', '1ebe861b26ffe73703c45213d4722f2e87c0112ea69849904174b03208e80d80')):
+        if not latest:
+            continue
+        assert hashlib.sha256(latest.read_bytes()).hexdigest() == sha
         with ZipFile(latest) as archive:
-            archive.extractall(home / 'v092')
-        old = home / 'v092/praxislint/praxislint.py'
+            archive.extractall(home / version)
+        old = home / version / 'praxislint/praxislint.py'
         old_zip = old.parent / 'praxislint-skills.zip'
         run('install', entry=old)
         checkpoint = run('program', '--mode', 'exhaustive', '--pause',
                          data=(old.parent / 'examples/exhaustive.json').read_bytes(), entry=old).encode()
         assert json.loads(run('program', '--export', data=checkpoint))['completion'] == 'PAUSED'
-        assert 'managed installation 0.9.2' in run('update', '--dry-run')
+        assert f'managed installation {version}' in run('update', '--dry-run')
         run('update')
         run('doctor')
         assert 'auto-continue' in run('program', '--help', entry=runner)
@@ -186,19 +189,19 @@ def check(build, home, previous=None, managed=None, latest=None):
         assert guide.read_bytes() == b'custom'
         guide.write_bytes(original)
         run('rollback', '--skills-zip', old_zip, '--dry-run')
-        assert 'Both skills match 0.9.3' in run('doctor')
+        assert 'Both skills match 0.9.4' in run('doctor')
         run('rollback', '--skills-zip', old_zip)
-        assert 'Both skills match 0.9.2' in run('doctor', entry=old)
+        assert f'Both skills match {version}' in run('doctor', entry=old)
         run('program', '--resume', data=checkpoint, entry=old)
         run('update')
         run('uninstall')
         with ZipFile(old_zip) as archive:
             archive.extractall(dest)
-        assert 'manual installation 0.9.2' in run('update')
+        assert f'manual installation {version}' in run('update')
         run('doctor')
         run('uninstall')
         assert notes.read_bytes() == b'mine'
-        print('Managed and manual v0.9.2 migration, downgrade safeguards and rollback OK')
+        print(f'Managed and manual v{version} migration, downgrade safeguards and rollback OK')
     (root / 'skills/praxislint-init/references/index.md').unlink()
     run('install', error=True)
     assert list(dest.iterdir()) == [other]
@@ -210,4 +213,5 @@ if __name__ == '__main__':
         check(Path(sys.argv[1]).resolve(), Path(tmp).resolve(),
               Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None,
               Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None,
-              Path(sys.argv[4]).resolve() if len(sys.argv) > 4 else None)
+              Path(sys.argv[4]).resolve() if len(sys.argv) > 4 else None,
+              Path(sys.argv[5]).resolve() if len(sys.argv) > 5 else None)

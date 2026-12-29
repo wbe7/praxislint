@@ -1,6 +1,6 @@
 ---
 name: praxislint-review
-description: Проверь PR, план, тему или инженерные практики проекта с PraxisLint. Review a change, check a development plan, audit a project or recheck prior commitments.
+description: Review a PR or plan, audit engineering practices against Twelve-Factor App, prioritize fixes and recheck drift with PraxisLint. Ревью изменений и инженерный аудит проекта.
 ---
 
 # PraxisLint · ревью и аудит / Review and audit

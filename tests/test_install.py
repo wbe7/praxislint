@@ -28,6 +28,19 @@ class Installation(unittest.TestCase):
                 self.call(verb)
             self.assertEqual(self.first.read_bytes(), b'my changes')
 
+    def test_skills_cli_ownership(self):
+        self.dest = self.dest / '.agents/skills'
+        self.call('install')
+        before = manage.inventory(self.dest)
+        for path in (self.dest.parent / '.skill-lock.json', self.dest.parent.parent / 'skills-lock.json'):
+            path.write_bytes(b'{"skills":{"praxislint-review":{}}}')
+            for verb in ('install', 'update', 'rollback', 'uninstall'):
+                with self.assertRaisesRegex(ValueError, 'Skills CLI'):
+                    self.call(verb)
+            self.assertEqual(manage.inventory(self.dest), before)
+            path.write_bytes(b'{"skills":{"other":{}}}')
+        self.call('uninstall')
+
     def test_no_manual_uninstall(self):
         self.call('install')
         (self.dest / manage.RECEIPT).unlink()
@@ -104,8 +117,8 @@ class Installation(unittest.TestCase):
                 raise OSError('receipt unavailable')
             return original(path, target)
 
-        with patch.object(manage, 'rollback_items', return_value=older), patch.object(
-                manage, 'V092', expected), patch.object(Path, 'rename', fail):
+        with patch.object(manage, 'rollback_items', return_value=(
+                older, expected, manage.V092_MARK)), patch.object(Path, 'rename', fail):
             with self.assertRaisesRegex(OSError, 'receipt unavailable'):
                 manage.manage(self.dest, 'rollback', self.items, False, Path('previous.zip'))
         self.assertEqual(manage.inventory(self.dest), current)

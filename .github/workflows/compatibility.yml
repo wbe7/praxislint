@@ -55,8 +55,16 @@ jobs:
       - name: Reconstruct v0.9.2 for update and rollback
         working-directory: v092
         run: python release.py "${{ runner.temp }}/v092 kit"
+      - uses: actions/checkout@v6
+        with:
+          ref: 7594f22b533ccc2fcfa68e09c3d0c84a2cd2cb2b
+          path: v093
+          persist-credentials: false
+      - name: Reconstruct v0.9.3 for update and rollback
+        working-directory: v093
+        run: python release.py "${{ runner.temp }}/v093 kit"
       - name: Test the distribution in an isolated home
-        run: python tests/distribution.py "${{ runner.temp }}/release kit" "${{ runner.temp }}/baseline kit/praxislint-skills.zip" "${{ runner.temp }}/previous kit/praxislint.zip" "${{ runner.temp }}/v092 kit/praxislint.zip"
+        run: python tests/distribution.py "${{ runner.temp }}/release kit" "${{ runner.temp }}/baseline kit/praxislint-skills.zip" "${{ runner.temp }}/previous kit/praxislint.zip" "${{ runner.temp }}/v092 kit/praxislint.zip" "${{ runner.temp }}/v093 kit/praxislint.zip"
       - name: Installation safeguards
         run: python -m unittest discover -s tests -p test_install.py -v
       - name: Check catalog, CLI and browser
@@ -65,7 +73,7 @@ jobs:
           python praxislint.py build
           git diff --exit-code -- catalog.html
           python praxislint.py check
-          python bundle.py
+          python bundle.py --check
           python -c "import bundle; bundle.verify('praxislint-skills.zip', dict(bundle.files()))"
           node tests/browser.cjs
           python praxislint.py coverage < examples/deep.json > /dev/null

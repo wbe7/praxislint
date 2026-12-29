@@ -2,7 +2,7 @@
 
 **Линтер инженерных практик**  ·  [English](README.md)
 
-[![Релиз](https://img.shields.io/badge/release-v0.9.3-08796d)](https://github.com/wbe7/praxislint/releases/tag/v0.9.3)
+[![Релиз](https://img.shields.io/badge/release-v0.9.4-08796d)](https://github.com/wbe7/praxislint/releases/tag/v0.9.4)
 [![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.14-285778)](docs/agents.md)
 [![Лицензия](https://img.shields.io/badge/license-Apache--2.0-505969)](LICENSE)
 [![Совместимость](https://github.com/wbe7/praxislint/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/wbe7/praxislint/actions/workflows/compatibility.yml)
@@ -11,11 +11,17 @@
 
 PraxisLint помогает инженеру или AI-агенту проследить операцию через несколько компонентов, выбрать применимые практики и составить план улучшений. На следующей ревизии можно проверить исправления и заметить регрессии.
 
-**[Открыть пример аудита](examples/orders/report.ru.md)** · [Скачать v0.9.3](https://github.com/wbe7/praxislint/releases/tag/v0.9.3) · [Установка](docs/start.md)
+**[Открыть пример аудита](examples/orders/report.ru.md)** · [Скачать v0.9.4](https://github.com/wbe7/praxislint/releases/tag/v0.9.4) · [Установка](docs/start.md)
 
 ## Быстрый старт
 
-**Установка для Codex** · Скопируйте один блок для [macOS / Linux](docs/start.md#posix) или [PowerShell](docs/start.md#windows). Нужен Python 3.10–3.14. Уже есть 0.9.2? [Посмотрите план обновления](docs/start.md#maintenance).
+**Впервые ставите навыки для Codex?** Нужны Node.js с npx, Git и Python 3.10–3.14. Если в `~/.agents/skills` уже есть PraxisLint, [обновите его прежним способом](docs/skills.md#maintenance).
+
+```sh
+npx skills@1.13.1 add wbe7/praxislint -g -a codex --skill praxislint-review praxislint-init
+```
+
+[Только один навык и выбор версии](docs/skills.md) · [Полная поставка с CLI, офлайн-установкой и откатом](docs/start.md)
 
 Откройте новую сессию Codex в проекте. Укажите разрешённый коммит и попросите провести проверку в режиме чтения.
 
@@ -55,7 +61,7 @@ PraxisLint помогает инженеру или AI-агенту просле
 |---|---|
 | Python 3.10–3.14 | Стандартная библиотека. Для чтения коммитов нужен Git с `--no-lazy-fetch`. |
 | Ubuntu · macOS · Windows | [Выбранные сочетания CI и ограничения](docs/agents.md#platforms). |
-| Codex · Claude Code | Обнаружение навыков в изолированных профилях проверено для PraxisLint 0.9.3 в Codex и 0.9.1 в Claude Code. |
+| Codex · Claude Code | Обнаружение навыков в изолированных профилях проверено для PraxisLint 0.9.4 в Codex и 0.9.1 в Claude Code. |
 | OpenClaw · Cursor · Gemini CLI | Проверены документация и локальный комплект. [Подключение](docs/agents.md). |
 
 CLI работает локально без API-ключей. Агент может отправлять контекст своему провайдеру. Для закрытого кода заранее проверьте разрешения.

@@ -1,6 +1,6 @@
 ---
 name: praxislint-init
-description: Подключение PraxisLint по явному запросу. Preview minimal project instruction changes or apply them only with explicit permission. Preserve existing rules and CI.
+description: On explicit request, preview a minimal PraxisLint patch to AGENTS.md or project instructions. Apply only with permission. Подключение практик по явному запросу с сохранением локальных правил.
 ---
 
 # Первичное подключение

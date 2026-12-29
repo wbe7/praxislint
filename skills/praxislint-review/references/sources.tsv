@@ -1,0 +1,54 @@
+1	Google SRE · SLI и SLO	https://sre.google/workbook/implementing-slos/
+2	Handling Overload	https://sre.google/sre-book/handling-overload/
+3	Timeouts, retries, backoff & jitter	https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
+4	Idempotent APIs	https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/
+5	OWASP LLM08 · Vector and Embedding Weaknesses	https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/
+6	Disaster Recovery · RTO и RPO	https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_planning_for_recovery_dr_tested.html
+7	Профиль нагрузки LLM · GenAI-Perf	https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/perf_benchmark/genai-perf-README.html
+8	The Tail at Scale	https://research.google/pubs/the-tail-at-scale/
+9	Open vs closed load models	https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/open-vs-closed/
+10	Bulkhead	https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead
+11	Queue-Based Load Leveling	https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling
+12	Four Golden Signals	https://sre.google/sre-book/monitoring-distributed-systems/
+13	OpenTelemetry Semantic Conventions	https://opentelemetry.io/docs/specs/otel/semantic-conventions/
+14	Burn rate alerts	https://sre.google/workbook/alerting-on-slos/
+15	Canary releases	https://sre.google/workbook/canarying-releases/
+16	Expand and Contract	https://martinfowler.com/bliki/ParallelChange.html
+17	Kubernetes · Probes	https://kubernetes.io/docs/concepts/workloads/pods/probes/
+18	Kubernetes · Disruption Budgets	https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+19	OpenGitOps	https://opengitops.dev/
+20	OWASP ASVS	https://asvs.owasp.org/
+21	OWASP LLM01 · Prompt Injection	https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+22	Continuous evaluations	https://developers.openai.com/api/docs/guides/evaluation-best-practices
+23	C4 Model	https://c4model.com/diagrams
+24	ADR · Architecture Decision Records	https://adr.github.io/gadr/
+25	arc42 · Сценарии качества	https://quality.arc42.org/articles/specify-quality-requirements
+26	Hexagonal Architecture	https://alistair.cockburn.us/hexagonal-architecture
+27	OpenAPI	https://spec.openapis.org/oas/v3.2.1.html
+28	PostgreSQL · Transaction Isolation	https://www.postgresql.org/docs/18/transaction-iso.html
+29	Transactional Outbox	https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html
+30	The Twelve-Factor App	https://12factor.net/
+31	AWS Well-Architected	https://docs.aws.amazon.com/wellarchitected/latest/framework/definitions.html
+32	DDD · Bounded Context	https://learn.microsoft.com/en-us/azure/architecture/microservices/model/domain-analysis
+34	Circuit Breaker	https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker
+35	USE Method	https://www.brendangregg.com/usemethod.html
+37	FinOps · Unit Economics	https://www.finops.org/framework/capabilities/unit-economics/
+38	W3C Trace Context	https://www.w3.org/TR/trace-context/
+39	RFC 9110 · HTTP Semantics	https://www.rfc-editor.org/rfc/rfc9110.html
+40	RFC 9457 · Problem Details	https://www.rfc-editor.org/rfc/rfc9457.html
+41	SLSA	https://slsa.dev/spec/v1.2/tracks
+42	DORA · Software delivery metrics	https://dora.dev/insights/dora-metrics-history/
+43	NIST AI 600-1 · GenAI Profile	https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence
+44	AsyncAPI	https://www.asyncapi.com/docs/reference/specification/v3.1.0
+local	Редакционное решение проекта	-
+wcag	WCAG 2.2	https://www.w3.org/TR/WCAG22/
+supply	OWASP Software Supply Chain	https://cheatsheetseries.owasp.org/cheatsheets/Software_Supply_Chain_Security_Cheat_Sheet.html
+semver	Semantic Versioning	https://semver.org/
+agents	Codex AGENTS.md	https://learn.chatgpt.com/docs/agent-configuration/agents-md
+secrets	Жизненный цикл секретов	https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+sessions	Срок и завершение сессии	https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+quota	Ограничение стоимости запроса	https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/
+output	Проверка результата модели перед действием	https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/
+agency	Предел действий и расходов	https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+postmortem	Инциденты и повторяемость	https://sre.google/sre-book/postmortem-culture/
+resources	Kubernetes · Управление ресурсами	https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/

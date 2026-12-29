@@ -21,11 +21,14 @@ python3 -c 'import bundle; bundle.verify("praxislint-skills.zip", dict(bundle.fi
 ## Distribution
 
 Build inputs live in `skill-templates/`. Edit a single `SKILL.md.in` per skill.
-`python3 bundle.py` generates both complete folders in the skills ZIP.
+Run `python3 bundle.py --sync` after changing a template, reference or runtime.
+Commit the generated `skills/` tree alongside the inputs. Never edit its copies.
+`python3 bundle.py --check` rebuilds the ZIP and compares every file with Git's
+installable folders. Move unexpected files aside before regenerating.
 `python3 release.py /path/to/new-directory` builds from committed HEAD only.
 Use a new path outside the checkout. Run `python3 tests/distribution.py /path/to/new-directory`
 to check the extracted distribution in a temporary home. Supply the official
-0.9.0 skills ZIP as a second argument and the full 0.9.1 and 0.9.2 ZIPs as third and fourth arguments
+0.9.0 skills ZIP as a second argument and the full 0.9.1, 0.9.2 and 0.9.3 ZIPs as arguments three through five
 to exercise all migrations and rollback. The setup test uses local files
 instead of GitHub. Keep the two Python snippets in docs/start.md aligned.
 Rebuild the
