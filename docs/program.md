@@ -123,6 +123,45 @@ python3 praxislint.py program --html --revision "$revision" < "$out/04.json" > "
 - В exhaustive сначала проведи промежуточную сверку. В deep, full и exhaustive после первичных заданий верни пропущенные направления, правила, пути и известные пары MUST/SHOULD без попытки на один дополнительный проход. В focus приоритетны перечисленные объекты. Не выдумывай факты при отсутствии данных. Дальше проверь ещё не рассмотренные P0/P1, рекомендации, возможности улучшения и выборку обычных PASS по одному на представленное направление. Сверка идёт группами до десяти. Неподтверждённые предложения и оспоренные PASS попадают в вопросы. Сравни независимые результаты вручную, включая близкие формулировки разных объектов. Если N/A противоречит известному MUST или SHOULD по этому объекту, отчёт учитывает попытку и сохраняет спор в UNKNOWN. Смотри reportedStatus и applicabilitySources. Разреши различие профилей по источникам до новой проверки.
 - Файл с форматом praxislint-program-1 хранит прогресс. Экспорт praxislint-report-1 содержит снимок проверки. Никаких автоматических запросов к моделям или трекерам. Передавай [бэклог](backlog.md) на создание задач отдельным поручением после проверки состава и прав.
 
+## Continuation
+
+**Exhaustive · продолжение по запросу.** По умолчанию возврат к пропускам ручной. Если согласовано автоматическое продолжение, добавьте `--auto-continue 2` к предварительному просмотру и запуску. Число означает максимум дополнительных проходов. Каждый проход может занять несколько волн. Лимит назначений `--limit` и бюджет карты сохраняются. CLI выдаёт работу координатору. Ответы и независимое подтверждение по-прежнему дают исполнители.
+
+**Exhaustive · opt in.** Recovery is manual by default. For up to two additional passes use `--auto-continue 2` at preview and startup. Each pass can span several waves within the same assignment budget. Keep processing the issued jobs as usual. The CLI never contacts a model, supplies replies or accepts a finding.
+
+```sh
+python3 praxislint.py program --mode exhaustive --repo "$repo" --limit 48 --auto-continue 2 --preview < "$out/map.json"
+python3 praxislint.py program --mode exhaustive --repo "$repo" --limit 48 --auto-continue 2 < "$out/map.json" > "$out/start.json"
+```
+
+Включить режим можно также один раз на остановленной ручной программе той же версии. Сохраните исходный файл. Если подключали проект, повторите `--project "$out/project.json"`. Указывайте исходную карту и полный SHA. В следующих ответах флаг не повторяйте.
+
+Alternatively enable it once on a stopped manual Exhaustive checkpoint of this version. Preserve the original. Supply the original map, full revision and the same `--project` if used. Omit the flag from later replies. Always use fresh output paths.
+
+```sh
+python3 praxislint.py program --export < "$out/stopped.json" > "$out/status.json"
+python3 praxislint.py program --auto-continue 2 --revision "$revision" --expect-map "$out/map.json" < "$out/stopped.json" > "$out/continued.json"
+```
+
+В экспорте `continuation` показывает `commands` (варианты ручных действий), `missingPrerequisites`, `remaining`, `passes` и `passLimit`. Проверяйте `completion` и `blockers` отдельно. Пустая очередь не доказывает полноту. Для глубины нужен `--repo` при старте (`repoAtStart`), для сценариев нужны подтверждённые операции (`confirmedFlows`). При `mapBudget` увеличивать лимит этой карты нельзя.
+
+The export lists manual command options, missing prerequisites and remaining capacity. Read `completion` and `blockers` separately. Depth recovery needs a repository at startup. Scenarios require confirmed flows. A map budget is a hard ceiling. Only standalone scenario questions with `nextCheck` and no linked checks are retried. Linked conclusions and arbitrary SKIPPED pairs are excluded.
+
+| continuation.stopReason | Действие / Next step |
+|---|---|
+| `manual` | Выберите доступное продолжение / Select an eligible command. |
+| `noProgress` | Повторились те же пробелы. Найдите новые свидетельства / Same gaps. Obtain new evidence before retrying. |
+| `passLimit` | Достигнут предел дополнительных проходов / Pass cap reached. |
+| `budgetExhausted` | Дождитесь разрешения расширить лимит в рамках карты / Extend only with authorization and spare map budget. |
+| `unavailable` | Восстановите доступ до повтора / Restore access before retrying. |
+| `noEligibleWork` | Проверьте оставшиеся ограничения вручную / Inspect remaining gaps manually. |
+| `covered` | Программа выполнена в заданных границах / Program complete within its scope. |
+| `paused` · `waiting` | Возобновите сеанс или верните ответы / Resume or submit the outstanding replies. |
+
+При сравнении проходов учитываются недостающие этапы, конфликты, отдельные проверки, нехватка независимых разборов, открытые вопросы и сценарии. Новая формулировка того же вопроса не даёт прогресса. Повтор ранее встречавшегося набора останавливает автоматику. Для сценариев допустим повтор только самостоятельных вопросов с `nextCheck` без связанных проверок. Остальные SKIPPED остаются видимыми.
+
+Progress means the outstanding evidence requirements changed. Rewording a question, issuing a new token or adding a duplicate observation cannot extend a pass. Repeating any earlier set stops the automatic loop.
+
 ## Как завершать
 
 Проверь `profileConflicts` и в program, и в совместимом audit. Явные true и false для одного признака того же объекта в разных заданиях требуют сверки, в том числе при пустом списке проверок. Для зависимых правил определённый вывод приостанавливается. Отсутствие сведений и null сами по себе спор не образуют.

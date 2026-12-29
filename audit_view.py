@@ -209,6 +209,32 @@ def coverage(report):
     return ''.join(parts)
 
 
+def continuation_hint(info):
+    reasons = {
+        'manual': 'Есть задания для ручного продолжения.',
+        'noProgress': 'Открытые проверки повторились. Сначала найдите новые свидетельства.',
+        'noEligibleWork': 'Нет заданий для безопасного повтора. Сверьте оставшиеся пробелы.',
+        'passLimit': 'Исчерпан лимит дополнительных проходов.',
+        'unavailable': 'Есть недоступные задания. Повторите их после восстановления доступа.',
+        'budgetExhausted': 'Исчерпан бюджет назначений. Увеличение требует согласования.',
+        'covered': 'Проверки программы выполнены.',
+        'waiting': 'Ожидаются ответы на выданные задания.',
+        'paused': 'Программа приостановлена.',
+    }
+    prerequisites = {'repoAtStart': 'снимок --repo при старте для проверки глубины',
+                     'confirmedFlows': 'подтверждённые операции для сценариев',
+                     'mapBudget': 'дополнительный бюджет карты'}
+    reason = info['stopReason']
+    result = '<p><b>Продолжение</b> · ' + e(reasons.get(reason, reason))
+    if info['passLimit'] is not None:
+        result += ' Дополнительные проходы · ' + e(info['passes']) + ' / ' + e(info['passLimit'])
+    if info['commands']:
+        result += '<br>' + ' · '.join('<code>'+e(cmd)+'</code>' for cmd in info['commands'])
+    if info['missingPrerequisites']:
+        result += '<br>Требуется · ' + ', '.join(e(prerequisites.get(k,k)) for k in info['missingPrerequisites'])
+    return result + '</p>'
+
+
 def render(report):
     """Render the verified projection only. Never serialize the original session."""
     groups, other = defaultdict(list), defaultdict(list)
@@ -280,6 +306,8 @@ def render(report):
         parts.append(f'<p>Входы без PASS или FAIL · {len(report["noDecision"])}'
                      f' · Только одно правило · {len(report["singleCheck"])}'
                      f' · Кандидаты автоматической карты · {len(report["unconfirmed"])}</p>')
+        if 'continuation' in report:
+            parts.append(continuation_hint(report['continuation']))
         if 'mandates' in report:
             sheet = report['mandates']
             review = 'сверено' if sheet['reviewed'] else 'требуется сверка'

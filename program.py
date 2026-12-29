@@ -585,26 +585,39 @@ def unresolved(state):
 def revisit_depth(state,data):
     require('depthPlan' in state and state['phase']=='done' and not state.get('deferred')
             and not state['jobs'],'Finish the exhaustive repository queue before revisiting depth')
-    progress=depth.coverage(state)
+    queue, _ = depth_jobs(state, data, depth.coverage(state))
+    require(queue,'No outstanding depth assignments')
+    state['queue']=queue
+    state['phase']='recovery'
+
+
+def depth_jobs(state, data, progress):
+    # The selector is shared by manual replay, export and automatic continuation.
     size=state['batchSize']
     paths=audit.mapped_paths(state['plan'])
     counts=blind_counts(state)
-    queue=state['queue']
+    queue=[]
     for minimum in (1,2):
         pending=[paths[k] for k in state['critical'] if counts[k]<minimum]
         queue.extend(dict(role='trace',intent='independent',paths=g) for g in chunks(pending,size))
-    blind=set(missing_reviews(state))
+    blind={k for k in state['critical'] if counts[k]<2}
     incomplete=set(progress['open'])
+    work=dict(stages={k:[v['missing'],v['conflicts']] for k,v in progress['paths'].items() if k in incomplete},
+              blind={k:2-counts[k] for k in blind},
+              probes=[p['key'] for p in progress['openProbes']])
     if state.get('discoverPromises'):
-        incomplete.update(invariants.review(state)['open'])
+        work['promises']=invariants.review(state)['open']
+        incomplete.update(work['promises'])
         attempted={p for row in data[0] if row['scope']=='operation' and audit.attempted_check(row)
                    for p in row['paths']}
-        incomplete.update(paths.keys()-attempted)
+        work['untouched']=sorted(paths.keys()-attempted)
+        incomplete.update(work['untouched'])
     gaps=[paths[k] for k in paths if k in incomplete and k not in blind]
     queue.extend(dict(role='trace',intent='follow-up',paths=g) for g in chunks(gaps,size))
     queue.extend(depth.assignments(progress['openProbes'],size))
     if state.get('discoverPromises'):
         extra=recheck.coverage(state,*data[:2])
+        work['questions']=sorted(extra['open'])
         existing={p['key']:job for job in queue if job['intent']=='follow-up' for p in job['paths']}
         for task in recheck.jobs(state,dict(untouched=[],invariantCoverage={'open':[]}),paths,extra):
             for q in task['recheck']:
@@ -613,8 +626,7 @@ def revisit_depth(state,data):
                     existing[k]=dict(role='trace',intent='follow-up',paths=[paths[k]])
                     queue.append(existing[k])
                 existing[k].setdefault('recheck',[]).append(q)
-    require(queue,'No outstanding depth assignments')
-    state['phase']='recovery'
+    return queue, work
 
 
 def revisit_scenarios(state, data, rules):
@@ -624,17 +636,85 @@ def revisit_scenarios(state, data, rules):
     # A result with linked checks already has evidence. Never replace it through
     # last-write-wins replay. Only a standalone question is safe to supersede.
     details=operations.coverage(state,evaluated(state,data,rules))
+    queue=scenario_jobs(state,details)
+    require(queue,'No standalone scenario questions')
+    state['queue']=queue
+    state['phase']='recovery'
+
+
+def scenario_jobs(state, details):
+    queue=[]
     pending=defaultdict(dict)
     for row in details['results']:
         if 'nextCheck' in row and not row['refs']:
             pending[row['flow']][row['case']]=row['nextCheck']
-    require(pending,'No standalone scenario questions')
+    if not pending:
+        return []
     for task in operations.assignments(state['plan'],state['flows'],state['batchSize']):
         focus=pending.get(task['flow']['id'])
         if focus:
             selected=[c for c in task['scenarios'] if c['id'] in focus]
-            state['queue'].append(dict(task,scenarios=selected,resumeCases=focus))
-    state['phase']='recovery'
+            queue.append(dict(task,scenarios=selected,resumeCases=focus))
+    return queue
+
+
+def continuation(state, data, rules, report=None):
+    """Plan only explicit recovery work. Never change coverage or issue a job on export."""
+    policy = state.get('autoContinue', {})
+    seen = policy.get('seen', [])
+    commands, missing, queue = [], [], []
+    work = {}
+    remaining = state['remaining']
+    if state['status'] in ('paused', 'waiting'):
+        reason = state['status']
+        if state['paused']:
+            commands.append('program --resume')
+    elif state['status']=='limited' or remaining==0:
+        reason = 'budgetExhausted'
+        cap = state['plan'].get('budget')
+        if cap is None or state['limit'] < cap:
+            commands.append('program --extend 1')
+        else:
+            missing.append('mapBudget')
+    elif unresolved(state):
+        reason = 'unavailable'
+        commands.append('program --retry-unavailable')
+    else:
+        if 'depthPlan' in state:
+            progress = report['depthCoverage'] if report is not None else depth.coverage(state)
+            tasks, work = depth_jobs(state, data, progress)
+            if tasks:
+                commands.append('program --revisit-depth')
+                queue.extend(tasks)
+        else:
+            missing.append('repoAtStart')
+        if 'flows' in state:
+            details = (report['scenarioCoverage'] if report is not None else
+                       operations.coverage(state, evaluated(state, data, rules)))
+            tasks = scenario_jobs(state, details)
+            if tasks:
+                commands.append('program --revisit-scenarios')
+                queue.extend(tasks)
+                work['cases'] = sorted((t['flow']['id'], k) for t in tasks for k in t['resumeCases'])
+        elif not state.get('discoverPromises') or invariants.review(state)['open']:
+            missing.append('confirmedFlows')
+        # Compare evidence gaps, not job tokens, changing prose or assignment numbers.
+        # A repeated frontier also terminates cycles longer than one pass.
+        if not queue:
+            reason = 'noEligibleWork'
+        elif not policy:
+            reason = 'manual'
+        elif fingerprint(work) in seen:
+            reason = 'noProgress'
+        elif len(seen)>=policy['limit']:
+            reason = 'passLimit'
+        else:
+            reason = 'eligible'
+    if report is not None and report['completion']=='COMPLETE' and not queue:
+        reason, commands, missing = 'covered', [], []
+    info = dict(stopReason=reason, commands=commands, missingPrerequisites=missing,
+                passes=len(seen), passLimit=policy.get('limit'), remaining=remaining)
+    return info, queue, fingerprint(work)
 
 
 def retry_unavailable(state):
@@ -961,6 +1041,8 @@ def export(state,data,rules):
     report['causeRefVersion'] = CAUSE_REF_VERSION
     report['causeIndex'] = cause_index(report, rows)
     report['causeDigest'] = fingerprint(report['causeIndex'])
+    if state['mode']=='exhaustive':
+        report['continuation']=continuation(state,data,rules,report)[0]
     return report
 
 
@@ -1024,8 +1106,16 @@ def remember_legacy_paths(state,report):
 
 
 def program(payload,replies=(),*,pause=False,resume=False,extend=None,report=False,expected_revision=None,mandates=None,
-            expected_map=None,estimate=False,retry=False,flows=None,conflicts=False,bind=None,revisit=False,questions=False,**options):
+            expected_map=None,estimate=False,retry=False,auto_continue=None,flows=None,conflicts=False,bind=None,revisit=False,questions=False,**options):
     check_context(payload,expected_revision,expected_map,options)
+    if auto_continue is not None:
+        require(type(auto_continue) is int and auto_continue>0, 'Expected a positive automatic pass limit')
+        require(not (report or conflicts or bind is not None or revisit or questions or retry),
+                'Enable automatic continuation at startup or on a stopped manual checkpoint')
+        if isinstance(payload,dict) and 'format' in payload:
+            require(payload.get('status')=='stopped' and 'autoContinue' not in payload
+                    and not (mandates is not None or replies or flows is not None or pause or resume),
+                    'Enable automatic continuation once on a stopped manual checkpoint')
     if mandates is not None and isinstance(payload,dict) and 'format' in payload:
         require(not (pause or resume or replies or report or estimate or options or retry or conflicts
                      or bind is not None or revisit or questions or flows is not None or extend is not None),
@@ -1080,7 +1170,11 @@ def program(payload,replies=(),*,pause=False,resume=False,extend=None,report=Fal
         if flows is not None:
             attach_flows(state,flows,False)
         if estimate:
-            return preview(state)
+            result=preview(state)
+            if auto_continue is not None:
+                require(state['mode']=='exhaustive','Auto continuation requires Exhaustive')
+                result['autoContinue']=auto_continue
+            return result
     else:
         require(not options and not estimate,'Session inputs are immutable')
         state=checked_session(payload)
@@ -1089,6 +1183,9 @@ def program(payload,replies=(),*,pause=False,resume=False,extend=None,report=Fal
         if flows is not None:
             require(not (replies or report or retry or resume),'Attach to a completed checkpoint alone')
             attach_flows(state,flows,True)
+    if auto_continue is not None:
+        require(state['mode']=='exhaustive','Auto continuation requires Exhaustive')
+        state['autoContinue']=dict(limit=auto_continue,seen=[])
     if report:
         require(not (pause or resume or replies or retry or extend is not None),'Export the saved state only')
     if extend is not None:
@@ -1113,7 +1210,20 @@ def program(payload,replies=(),*,pause=False,resume=False,extend=None,report=Fal
         revisit_depth(state,data)
     if questions:
         revisit_scenarios(state,data,rules)
-    return export(state,data,rules) if report else advance(state,data,rules)
+    if report:
+        return export(state,data,rules)
+    advance(state,data,rules)
+    # A recovery pass uses normal dispatch, including verification and reservations.
+    # A single invocation can only schedule the next wave. No synthetic replies.
+    if 'autoContinue' in state and state['status']=='stopped':
+        info, queue, signature = continuation(state,data,rules)
+        if info['stopReason']=='eligible':
+            state.pop('seal')
+            state['autoContinue']['seen'].append(signature)
+            state['phase']='recovery'
+            state['queue']=queue
+            advance(state,data,rules)
+    return state
 
 
 def review_inputs(state):
@@ -1161,6 +1271,8 @@ def configure(actions):
     parser.add_argument('--bind',type=Path)
     parser.add_argument('--conflicts',action='store_true')
     parser.add_argument('--expand-map',action='store_true')
+    parser.add_argument('--auto-continue',action=Once,type=int,metavar='N',
+                        help='Exhaustive only: up to N additional recovery passes within the existing limit')
     parser.add_argument('--revisit-depth',action='store_true')
     parser.add_argument('--revisit-scenarios',action='store_true')
     parser.add_argument('--retry-unavailable',action='store_true')
@@ -1299,7 +1411,7 @@ def command(args):
         require(isinstance(expected_map,dict),'Expected a current operation map')
     if args.expand_map:
         check_context(payload,args.revision,expected_map,options)
-        require(not (options or args.reply or args.solo or args.conflicts or args.pause or args.resume or
+        require(not (options or args.auto_continue is not None or args.reply or args.solo or args.conflicts or args.pause or args.resume or
                 args.extend is not None or args.revisit_depth or args.revisit_scenarios or args.retry_unavailable or
                 args.export or args.html or args.preview),'Use --expand-map alone')
         program(payload,report=True)
@@ -1316,7 +1428,7 @@ def command(args):
         replies=expected.solo(checkpoint,read(args.solo))
     result=program(payload,replies,expected_revision=args.revision,
                    expected_map=expected_map,conflicts=args.conflicts,pause=args.pause,resume=args.resume,
-                   extend=args.extend,revisit=args.revisit_depth,questions=args.revisit_scenarios,retry=args.retry_unavailable,report=args.export or args.html,estimate=args.preview,**options)
+                   extend=args.extend,auto_continue=args.auto_continue,revisit=args.revisit_depth,questions=args.revisit_scenarios,retry=args.retry_unavailable,report=args.export or args.html,estimate=args.preview,**options)
     if args.html:
         from audit_view import render
         return render(result)

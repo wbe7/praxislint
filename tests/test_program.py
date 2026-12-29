@@ -340,6 +340,13 @@ class Programs(unittest.TestCase):
                 t=program(t,replies)
             result=program(t,report=True)
             self.assertEqual(result['completion'],expected,result['blockers'])
+            if expected=='COMPLETE':
+                control=program(t,auto_continue=3)
+                self.assertEqual(control['history'],t['history'])
+                self.assertFalse(control['jobs'])
+                info=program(control,report=True)['continuation']
+                self.assertEqual(info['stopReason'],'covered')
+                self.assertEqual(info['passes'],0)
             self.assertEqual(len(result['pathCoverage']),1)
 
     def test_retry_unavailable_with_new_token(self):
