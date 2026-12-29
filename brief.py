@@ -350,6 +350,8 @@ def sections(data):
     if report:
         summary.extend((k, compact(report[k])) for k in ('blockers', 'limitedEvidence') if report.get(k))
     yield 'TLDR', summary
+    if report and 'nextReview' in report:
+        yield label('Продолжение','Continuation'), list(review_status.progress_lines(report, label))
     yield label('Границы проверки', 'Scope'), [
         (label('Ревизия', 'Revision'), data['revision']),
         (label('Объект и цель', 'Purpose and scope'), data['scope']),
@@ -403,10 +405,10 @@ def sections(data):
         yield label('Прежний экспорт', 'Legacy export'), [('', label(
             'Заново экспортируйте сессию и сверьте компонент и основание перед выбором новой ссылки.',
             'Re-export the session and verify the component and basis before selecting a new reference.'))]
-    if report and report.get('missingVerdicts'):
+    if report and report.get('missingVerdicts') and 'nextReview' not in report:
         yield label('Продолжить сверку', 'Resume review'), [('', label(
-            'Завершите текущую очередь. Для недоступных поручений используйте program --retry-unavailable, затем --reply с независимым ответом.',
-            'Finish the queue. Retry unavailable jobs with program --retry-unavailable, then --reply with independent evidence.'))]
+            'Сверьте состояние исходной сессии и выданные задания перед независимой проверкой.',
+            'Check the original session and outstanding assignments before independent review.'))]
     if report and any(row.get('revisionNeeds') for row in report['checks']):
         yield label('Вернуть на уточнение', 'Return for clarification'), [('', label(
             'Откройте revise на исходной сессии. Для исправленной задачи нужна новая независимая сверка.',

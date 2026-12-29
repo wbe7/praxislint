@@ -401,3 +401,118 @@ def investigation_html(effects, board, tr):
                         f' ({len(item["nextChecks"])})</a>')
         body.append('</details>')
     return ''.join(body) + '</section>'
+
+
+def progress_lines(report, tr):
+    """A report is a snapshot. Only the original session can issue or accept work."""
+    info, progress = report['continuation'], report['nextReview']
+    require(isinstance(info, dict) and isinstance(progress, dict), 'Invalid program progress')
+    status = progress.get('status')
+    reasons = {
+        'paused': tr('Явная пауза. После согласования возобновите тот же сеанс.',
+                     'Explicit pause. Resume the same session when authorized.'),
+        'waiting': tr('Текущая волна открыта. Можно принимать ответы по отдельности.',
+                      'The current wave is open. Replies can be accepted individually.'),
+        'unavailable': tr('Есть недоступные задания. Повторите после восстановления доступа.',
+                          'Some assignments were unavailable. Retry once access returns.'),
+        'budgetExhausted': tr('Лимит назначений исчерпан. Расширение требует согласования и само по себе не даёт доказательств.',
+                              'Assignment limit reached. An increase needs approval and supplies no evidence by itself.'),
+        'noEligibleWork': tr('Нет доступного повтора в этом сеансе. Сверьте открытые вопросы по новым источникам.',
+                             'No eligible retry in this session. Check open questions against new evidence.'),
+        'eligible': tr('Есть доступные проверки. Сверьте текущую контрольную точку.',
+                       'Checks are available. Inspect the latest checkpoint.'),
+        'manual': tr('Доступен ручной проход по открытым проверкам.', 'Open checks allow a manual pass.'),
+        'noProgress': tr('Проверки повторились. Сначала получите новые свидетельства.',
+                         'The same gaps recurred. Obtain new evidence before another pass.'),
+        'passLimit': tr('Достигнут предел дополнительных проходов. Сверьте остаток вручную.',
+                        'Recovery pass limit reached. Review remaining gaps manually.'),
+        'covered': tr('Программа выполнена в заданных границах.', 'Program complete within scope.'),
+    }
+    reason = info.get('stopReason')
+    require(isinstance(reason,str) and reason in reasons, 'Invalid stop reason')
+    state = [report['phase'], reasons[reason]]
+    if status == 'stopped' and report['completion'] != 'COMPLETE':
+        state.insert(0, tr('Очередь исчерпана с пробелами', 'Queue exhausted with gaps'))
+    if reason == 'noEligibleWork' and info.get('remaining') == 0:
+        state.append(tr('Лимит также исчерпан. Увеличение не добавит заданий.',
+                        'The budget is also exhausted. Increasing it adds no jobs.'))
+    if status == 'waiting':
+        state.append(tr('Выданы', 'Issued') + ' · ' + ', '.join(map(str, array(progress.get('outstanding')))))
+    if report['queued']:
+        state.append(tr('В очереди', 'Queued') + ' · ' + str(report['queued']))
+    yield tr('Ход программы','Program progress'), ' · '.join(state)
+    if info.get('passLimit') is not None:
+        yield tr('Дополнительные проходы','Recovery passes'), f"{info['passes']} / {info['passLimit']}"
+    if 'mapBudget' in info['missingPrerequisites']:
+        yield tr('Ограничение','Constraint'), tr('Достигнут потолок карты.', 'Map budget reached.')
+    if 'repoAtStart' in info['missingPrerequisites']:
+        yield tr('Глубина','Depth'), tr('Сеанс начат без --repo. Для проверки глубины нужен отдельный запуск со снимком.',
+                                      'Started without --repo. Depth recovery needs a separate run with a snapshot.')
+    if 'confirmedFlows' in info['missingPrerequisites']:
+        yield tr('Сценарии','Scenarios'), tr('Нет подтверждённой карты сценариев.', 'No confirmed scenario map.')
+    commands = {'program --resume','program --extend 1','program --retry-unavailable',
+                'program --revisit-depth','program --revisit-scenarios'}
+    for cmd in array(info.get('commands')):
+        require(isinstance(cmd, str) and cmd in commands, 'Invalid continuation command')
+        yield tr('Вариант для исходного сеанса','Option for original session'), cmd
+
+    checks = {row['key']:row for row in report['checks']}
+    pending = array(progress.get('priorityChecks'))
+    shown = set()
+    for choice in pending[:3]:
+        row = checks[choice['check']]
+        labels = [choice['priority'], choice['key']]
+        if choice['proposed']:
+            labels.append(tr('заявленный приоритет','proposed priority'))
+        if choice['key'] != choice['check']:
+            labels.append(tr('удерживает','held by') + ' ' + choice['check'])
+        labels.extend([row['id'],row['target'],row['source']])
+        claim = report['causeIndex'].get(choice['check'])
+        if claim:
+            labels.append(claim['cause'] + ' → ' + claim['consequence'])
+        number = choice['assignment']
+        if choice['status'] == 'issued' and status == 'waiting':
+            require(type(number) is int and number in progress['outstanding'], 'Invalid assignment number')
+            if number in shown:
+                labels.append(tr('В том же пакете','In the same batch') + ' ' + str(number))
+            else:
+                shown.add(number)
+                labels.append(tr('Независимо проверьте весь пакет','Independently review the entire batch') +
+                              f' · program --assignment {number} --revision SHA --expect-map MAP' +
+                              (' --project PROJECT' if report.get('projectId') is not None else ''))
+        elif choice['status'] == 'issued':
+            labels.append(tr('Задание сохранено на паузе', 'Assignment retained on pause'))
+        elif choice['status'] == 'unavailable':
+            labels.append(tr('Недоступно задание','Unavailable assignment') + ' ' + str(choice['unavailable']))
+        elif choice['status'] == 'evidence':
+            review = row.get('independentReview', row)
+            labels.append(review.get('decision') or row['status'])
+            if review.get('counterexample'):
+                labels.append(review['counterexample'])
+            labels.append(tr('Сверьте основания вопроса. Новое задание не выдано.',
+                             'Inspect the evidence behind the question. No new assignment issued.'))
+        elif report['mode']=='exhaustive' and report['phase']=='search' and status=='waiting':
+            labels.append(tr('Сверка ещё не выдана. Завершите поиск. При наличии бюджета проверьте фазу interim.',
+                             'Review not issued yet. Finish the search. Check the interim phase if budget remains.'))
+        else:
+            labels.append(tr('Сверка ещё не выдана. Не пропускайте очередь.',
+                             'Review not issued yet. Preserve the queue.'))
+        yield tr('Важная сверка','Priority review'), ' · '.join(labels)
+    if len(pending)>3:
+        yield tr('Другие сверки','More checks'), f'{len(pending)-3} · nextReview.priorityChecks'
+    uncertain = sum(row['status'] in ('UNKNOWN','PARTIAL') for row in report['checks'])
+    if uncertain:
+        yield tr('UNKNOWN или PARTIAL','UNKNOWN or PARTIAL'), str(uncertain) + ' · ' + tr(
+            'Ответы могут пересекаться с ожидающими сверки. Повтор требует основания.',
+            'These can overlap pending reviews. A repeat needs a reason.')
+    paths = array(progress.get('criticalPaths'))
+    if paths:
+        details = []
+        for path in paths[:5]:
+            line = f"{path['path']} · {path['completed']}/2"
+            if path['assignments']:
+                line += ' · ' + tr('задания','jobs') + ' ' + ', '.join(map(str,path['assignments']))
+            details.append(line)
+        if len(paths)>5:
+            details.append(f"+{len(paths)-5} · nextReview.criticalPaths")
+        yield tr('Критические пути · независимые разборы','Critical paths · independent analyses'), ' / '.join(details)

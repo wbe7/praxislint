@@ -143,10 +143,13 @@ def coverage(data, tr):
             + '<a href="#records">' + tr('К данным покрытия','Coverage details') + ' ↓</a></section>')
 
 
-def decisions(data, tr):
+def decisions(data, tr, sections):
     if 'program' not in data:
         return ''
     body = []
+    title = tr('Продолжение','Continuation')
+    if title in sections:
+        body.append('<section class="notice"><h2>' + title + '</h2>' + fields(sections.pop(title)) + '</section>')
     if 'backlog' in data:
         board = data['backlog']
         body.append('<section class="outcomes"><h2>' + tr('Решения и остаток','Decisions and remaining work')
@@ -339,7 +342,7 @@ def html(data, sections, appendices):
  <div><h2>{tr('Главные риски','Main risks')}</h2>{listing(data['risks'])}</div>
  <div><h2>{tr('Пробелы и следующие проверки','Gaps and next checks')}</h2>{listing(data['gaps'])}</div>
 </section>
-{decisions(data, tr)}
+{decisions(data, tr, sections)}
 {tasks(data, tr, sections)}
 {rechecks(data, tr)}
 {roadmap(data, tr)}

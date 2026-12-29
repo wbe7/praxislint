@@ -170,13 +170,47 @@ def check_declarations(repo, revision, plan, files, covered, stats):
     return flow_sources.check_declarations(plan, bounds)
 
 
-def collect(repo,revision,paths,*,plan=None):
+def boundary_review(plan, files):
+    """Compare locations, never infer that a line covers an effect."""
+    import registrations
+    entries = {row['id']:row['source'] for row in plan['inventory']['entries']}
+    refs = defaultdict(list)
+    for kind, rows in (('operation',plan['audit']['operations']), ('exclusion',plan.get('excluded',[]))):
+        for n,row in enumerate(rows,1):
+            locations = {entries[k] for k in row['entries']}
+            for address in flow_sources.declaration_addresses(row.get('source','')):
+                if address and address[1] == address[2]:
+                    locations.add(f'{address[0]}:{address[1]}')
+            for at in locations:
+                refs[at].append(f'{kind}/{n}')
+    stats = Counter()
+    hints = {}
+    for path, body in files.items():
+        if not discovery.eligible(path) or not evidence.safe_path(path):
+            continue
+        for kind, name, line, signature in registrations.boundary_sites(path, body, stats):
+            if not registrations.NAME.fullmatch(name) or discovery.sensitive(name):
+                stats['omitted'] += 1
+                continue
+            if stats['locations'] >= 256:
+                return dict(sites=list(hints.values()), stats=dict(stats), truncated=True)
+            stats['locations'] += 1
+            key = (path, kind, name, signature or line)
+            at = f'{path}:{line}'
+            hint = hints.setdefault(key, dict(kind=kind, label=name, locations={}))
+            hint['locations'][at] = refs[at]
+    return dict(sites=list(hints.values()), stats=dict(stats), truncated=False)
+
+
+def collect(repo,revision,paths,*,plan=None,boundaries=None):
     stats=Counter()
     paths=list(paths)
     def select(name):
         return evidence.safe_path(name) and (discovery.eligible(name) or
                                               'contract' in evidence.path_kinds(name))
     files=dict(discovery.blobs(repo,revision,stats,select=select))
+    if boundaries is not None:
+        boundaries.update(boundary_review(plan, files))
     result=inspect(paths,files)
     # Second bounded read only for declared or mapped inputs outside the initial filter.
     needed={name for name in result['missing'] if not select(name)}

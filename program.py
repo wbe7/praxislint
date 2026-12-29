@@ -72,7 +72,7 @@ def traces(ordered,required,size,shared):
 
 
 def start(plan, mode='deep', limit=None, width=None, size=None, critical=None, project=None,
-          sources=None, reuse=None, repo=None, support=None, mandates=None):
+          sources=None, reuse=None, repo=None, support=None, mandates=None, boundaries=None):
     require(isinstance(mode,str) and mode in LIMITS,'Unknown mode')
     require(support is None or (repo is not None and mode=='exhaustive' and isinstance(support,list)),
             'Use --support with exhaustive and --repo')
@@ -121,7 +121,7 @@ def start(plan, mode='deep', limit=None, width=None, size=None, critical=None, p
     if repo is not None:
         require(mode in ('deep','full','exhaustive'),'Inventory requires deep, full or exhaustive')
         state['inventoryCheck']=survey.collect(repo,plan['audit']['revision'],
-                                               audit.mapped_paths(plan).values(),plan=plan)
+                                               audit.mapped_paths(plan).values(),plan=plan,boundaries=boundaries)
     queue, keys = queues(plan,mode,size,critical or [],limit,reuse is not None,
                         state.get('inventoryCheck',{}).get('shared',[]))
     state.update(format=FORMAT,mode=mode,limit=limit,queue=queue,batchSize=size,critical=keys,
@@ -271,7 +271,7 @@ def initial_waves(total,width,available,known=0):
     return waves
 
 
-def preview(state):
+def preview(state, boundaries=None):
     counts=Counter(t['intent'] for t in state['queue'])
     limit=state['limit']
     available=None if limit is None else limit-state['reused']
@@ -289,14 +289,17 @@ def preview(state):
         sources.update(continuity.map_warnings(plan, paths))
         sources['unconfirmed']=unconfirmed_paths(paths)
         sources['mapReview']=dict(
-            empty=not paths,
+            empty=not paths, boundaries=boundaries,
+            grouped=[i for i,op in enumerate(plan['audit']['operations'],1) if len(op['entries'])>1],
             excludedEntries=sum(len(item['entries']) for item in plan.get('excluded',[])),
-            guidance='Check for missed inputs even if unconfirmed is empty. Verify every path, '
-                     'source line and exclusion before declaring source, effect, risk and reason '
-                     'on audit.operations. Keep doubts open.',
-            guidanceRu='Ищите пропуски даже при пустом unconfirmed. Перед заполнением source, effect, '
-                       'risk и reason в audit.operations сверьте каждый путь, строку и исключение. '
-                       'Сохраните открытые вопросы.')
+            guidance='Even with empty unconfirmed, trace dispatch branches and incoming handlers to effects. '
+                     'With --repo, locations show same-line references only. Check grouped operations and '
+                     'exclusions against independent sources. Add distinct effects to audit.operations '
+                     'with source, effect, risk and reason. Empty hints cannot establish completeness.',
+            guidanceRu='Даже при пустом unconfirmed проследите ветки диспетчера и входящие события до эффекта. '
+                       'С --repo в locations видны только совпадения строк. По независимым источникам сверьте '
+                       'группы grouped и исключения. Для отдельных эффектов дополните audit.operations с source, '
+                       'effect, risk и reason. Пустой список подсказок не доказывает полноту.')
     if state.get('objectCoverage'):
         sources['expected'] = expected.ledger(state)
     if 'mandates' in state:
@@ -695,16 +698,13 @@ def continuation(state, data, rules, report=None):
         reason = state['status']
         if state['paused']:
             commands.append('program --resume')
-    elif state['status']=='limited' or remaining==0:
+    elif state['status']=='limited' or (remaining==0 and report is None):
         reason = 'budgetExhausted'
-        cap = state['plan'].get('budget')
-        if cap is None or state['limit'] < cap:
-            commands.append('program --extend 1')
-        else:
-            missing.append('mapBudget')
     elif unresolved(state):
         reason = 'unavailable'
         commands.append('program --retry-unavailable')
+    elif state['mode'] != 'exhaustive':
+        reason = 'noEligibleWork'
     else:
         if 'depthPlan' in state:
             progress = report['depthCoverage'] if report is not None else depth.coverage(state)
@@ -736,6 +736,16 @@ def continuation(state, data, rules, report=None):
             reason = 'passLimit'
         else:
             reason = 'eligible'
+    # With the last slot spent exactly at queue end, only suggest a larger
+    # budget if the existing recovery selectors actually found something.
+    if state['status']=='stopped' and remaining==0 and commands:
+        reason, commands, missing, queue = 'budgetExhausted', [], [], []
+    if reason == 'budgetExhausted':
+        cap = state['plan'].get('budget')
+        if cap is None or state['limit'] < cap:
+            commands.append('program --extend 1')
+        else:
+            missing.append('mapBudget')
     if report is not None and report['completion']=='COMPLETE' and not queue:
         reason, commands, missing = 'covered', [], []
     info = dict(stopReason=reason, commands=commands, missingPrerequisites=missing,
@@ -956,6 +966,53 @@ def cause_index(report, rows):
     return index
 
 
+def next_review(state, report):
+    """Read actual job membership, not prose, path overlap or future job numbers."""
+    issued, queued, lost = {}, set(), {}
+    blind_jobs = defaultdict(list)
+    for job in state['jobs']:
+        for claim in job.get('claims', []):
+            issued[claim['key']] = job['number']
+        if job['intent'] in ('trace','independent'):
+            for path in job['paths']:
+                blind_jobs[path['key']].append(job['number'])
+    for job in state['queue'] + state.get('deferred', []):
+        queued.update(c['key'] for c in job.get('claims', []))
+    for item in unresolved(state):
+        for claim in item['job'].get('claims', []):
+            lost[claim['key']] = item['job']['number']
+    missing = set(report['missingVerdicts'])
+    priorities = report.get('reviewedPriorities', {})
+    choices = []
+    for row in report['checks']:
+        key = row['key']
+        draft = report['causeIndex'].get(key, {}).get('draft', {})
+        priority = priorities.get(key, draft.get('priority'))
+        if priority not in audit.HIGH:
+            continue
+        check = row.get('heldBy', key)
+        if check in issued:
+            status = 'issued'
+        elif check in queued:
+            status = 'queued'
+        elif check in lost:
+            status = 'unavailable'
+        elif check in missing:
+            status = 'notIssued'
+        else:
+            status = 'evidence'
+        choices.append(dict(key=key, check=check, priority=priority, proposed=key not in priorities,
+                            status=status, assignment=issued.get(check),
+                            unavailable=lost.get(check) if status=='unavailable' else None))
+    # A critical path needs two qualifying analyses, not two verdicts on a claim.
+    counts = blind_counts(state) if report['criticalRemaining'] else {}
+    paths = [dict(path=k, completed=counts[k], assignments=blind_jobs[k])
+             for k in report['criticalRemaining']]
+    return dict(status=state['status'], outstanding=[j['number'] for j in state['jobs']],
+                priorityChecks=sorted(choices, key=lambda c:(c['status']!='issued', c['priority'])),
+                criticalPaths=paths)
+
+
 def export(state,data,rules):
     report=evaluated(state,data,rules)
     report['unavailable']=[i['reply']['unavailable'] for i in unresolved(state)]
@@ -1075,8 +1132,9 @@ def export(state,data,rules):
                   and 'priority' in observed[r['key']]}
     if priorities:
         report['reviewedPriorities'] = priorities
-    if state['mode']=='exhaustive':
+    if state['mode'] in ('deep','full','exhaustive'):
         report['continuation']=continuation(state,data,rules,report)[0]
+        report['nextReview']=next_review(state, report)
     return report
 
 
@@ -1200,11 +1258,12 @@ def program(payload,replies=(),*,pause=False,resume=False,extend=None,report=Fal
     require(not (pause and resume),'Use either pause or resume')
     if 'format' not in payload:
         require(not (replies or report or resume or retry or extend is not None),'Start a session first')
-        state=start(payload,mandates=mandates,**options)
+        boundaries = {} if estimate and options.get('repo') is not None else None
+        state=start(payload,mandates=mandates,boundaries=boundaries,**options)
         if flows is not None:
             attach_flows(state,flows,False)
         if estimate:
-            result=preview(state)
+            result=preview(state, boundaries)
             if auto_continue is not None:
                 require(state['mode']=='exhaustive','Auto continuation requires Exhaustive')
                 result['autoContinue']=auto_continue

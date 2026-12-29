@@ -307,7 +307,10 @@ def render(report):
         parts.append(f'<p>Входы без PASS или FAIL · {len(report["noDecision"])}'
                      f' · Только одно правило · {len(report["singleCheck"])}'
                      f' · Кандидаты автоматической карты · {len(report["unconfirmed"])}</p>')
-        if 'continuation' in report:
+        if 'nextReview' in report:
+            for title, detail in review_status.progress_lines(report, lambda ru,en: ru):
+                parts.append(f'<p><b>{e(title)}</b> · {e(detail)}</p>')
+        elif 'continuation' in report:
             parts.append(continuation_hint(report['continuation']))
         if 'mandates' in report:
             sheet = report['mandates']

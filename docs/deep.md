@@ -39,6 +39,23 @@ For Deep, Full and Exhaustive run `program --preview` with the [startup options]
 {"entries":["E2"],"source":"examples.py:8","reason":"Example only, no runtime binding"}
 ```
 
+### Сверка границ / Boundary review
+
+Перед раздачей в Deep, Full или Exhaustive повторите [предпросмотр](program.md) с исходными параметрами. Сравните два независимых списка — вызовы из контракта или справки и места, где код читает, записывает или удаляет данные. Не запускайте код проекта.
+
+1. В `mapReview.grouped` указаны номера операций с несколькими автоматическими входами, начиная с 1. Проверьте и диспетчеры с одним входом. Например, у команд `list` и `purge` общий обработчик, но разная цена ошибки. Проследите каждую ветку до результата и отдельно найдите тех, кто ещё меняет тот же объект.
+2. При `--repo` откройте `mapReview.boundaries.sites`. В `locations` адрес ведёт к строке регистрации или ветке. Пустой массив означает отсутствие точного совпадения строки в карте. `operation/2` или `exclusion/1` означает только совпадение с адресом входа или декларации. Проверьте саму связь на той же ревизии, включая диапазоны и повторные регистрации.
+3. Для `bus.on('refresh', reload)` установите отправителя, доступность обработчика и наблюдаемый эффект. Справка, повтор той же подписки и отправка уведомления через `emit` сами по себе не добавляют вход. Если `purge` независимо очищает данные, добавьте операцию ниже, проверьте `inventoryCheck.mapSources.open` и повторите preview. В заданиях должны остаться оба эффекта.
+
+```json
+{"component":"console","operation":"purge","entries":[],"paths":["purge"],
+ "source":"console.js:6","effect":"Clear stored records","risk":"high","reason":"Data loss on wrong selection"}
+```
+
+**English.** Before dispatch, compare the contract or CLI help against actual callers and the places that change state. Inspect `mapReview.grouped` (one-based operation numbers) and single dispatchers alike. With `--repo`, follow each `mapReview.boundaries.sites[].locations` address on the same revision. An empty list means no exact line match. A reference only locates an operation or exclusion on that line. Check ranges and repeated handlers manually. Trace incoming subscriptions to effects separately from outgoing notifications. Follow the example above for a verified missing effect, keep the inventory intact, check `inventoryCheck.mapSources.open` and preview again.
+
+Сверка использует уже прочитанные файлы снимка и не доказывает полноту. Без `--repo` поле `boundaries` равно null. Проверяются простые регистрации команд Python, а в JS/TS ещё ветки команд и подписки с явными именами. Проверьте пропуски в `stats` и `truncated` (64 КиБ на файл, до 256 адресов). / Hints use the existing filtered snapshot only. Without `--repo`, `boundaries` is null. The preview samples literal Python command registrations and JS/TS command calls, simple command switches and listeners. Check `stats` and `truncated` (64 KiB per file, up to 256 locations). Dynamic bindings, aliases and unsupported syntax need independent inspection. Hints never add operations or prove coverage.
+
 ## Адреса карты / Map sources
 
 В новом индексированном Deep, Full или Exhaustive сверьте `inventoryCheck.mapSources` в preview и экспорте. Проверяются адреса в `audit.operations[].source` и `excluded[].source` на указанной ревизии. Указывайте один адрес на поле, например `app.py:8` или `app.py:8-12`. Нумерация с единицы. Проверка использует разрешённые файлы снимка, в том числе отдельное ограниченное чтение явных ссылок при необходимости. При отдельном чтении явных ссылок поле inventoryCheck.stats.mapRead считает дополнительно прочитанные текстовые файлы. Исключения не добавляют задания или файлы в индекс трассировки. Передавайте `--repo` при preview и старте. Экспортируйте сохранённый сеанс без этого флага.

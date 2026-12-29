@@ -401,3 +401,51 @@ def script_sites(body,go,stats):
                 continue
         target = event_target(words,i)
         yield candidate('event',event+' '+target if event in EVENTS and target else None,line)
+
+
+def dispatch_sites(body, stats):
+    """Literal leads only. Reuse the script lexer, never follow or execute a callback."""
+    pairs = list(tokens(body, False, stats))
+    words = [word for word, _ in pairs] + [''] * 10
+    dispatch = set()
+    level = 0
+    for i, (word, line) in enumerate(pairs):
+        if word == '{':
+            level += 1
+            if i >= 4 and words[i-1] == ')' and words[i-4:i-2] == ['switch', '(']:
+                if words[i-2] in ('command', 'cmd', 'subcommand', 'action'):
+                    dispatch.add(level)
+        elif word == '}':
+            dispatch.discard(level)
+            level -= 1
+        elif word == 'case' and level in dispatch and words[i+2] == ':':
+            yield 'branch', literal(words[i+1]), line, None
+        elif word == '.' and i and words[i+2] == '(':
+            method, name = words[i+1], literal(words[i+3])
+            if method == 'command' and words[i+4] in (',', ')'):
+                yield 'command', name, line, None
+            if method not in ('on', 'once', 'addEventListener') or words[i+4] != ',':
+                continue
+            callback = words[i+5]
+            if callback in ('null','undefined','false','true','void') or not (
+                    callback.isidentifier() or callback == '('):
+                continue
+            # Identical simple calls may be repeated. Preserve every location.
+            identity = None
+            if (words[i-1].isidentifier() and callback.isidentifier() and words[i+6] == ')'
+                    and (i < 2 or words[i-2] != '.')):
+                identity = (words[i-1], method, callback)
+            yield 'listener', name, line, identity
+
+
+def boundary_sites(path, body, stats):
+    ext = PurePosixPath(path.lower()).suffix
+    if ext == '.py' and ('add_parser' in body or 'command' in body):
+        for kind, name, line in sites(path, body, stats):
+            if kind == 'command':
+                yield kind, name, line, None
+    elif ext in ('.js', '.jsx', '.ts', '.tsx'):
+        if len(body.encode('utf8')) > LIMIT:
+            stats['registrationLimit'] += 1
+        else:
+            yield from dispatch_sites(body, stats)
