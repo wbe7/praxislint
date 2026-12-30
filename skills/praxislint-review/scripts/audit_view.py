@@ -66,15 +66,15 @@ def scope(key):
 def evidence(rows):
     parts = []
     for row in rows:
-        level = row['level'].upper()
-        if row.get('ceiling', row['level']) != row['level']:
-            level += ' → ' + row['ceiling'].upper()
+        level = review_status.practice_level(row, lambda ru,en: ru)
         refs = [e(row['key']), e(row['id']), e(level), scope(row['scope']),
                 e(row['target']), *map(e, row.get('paths', []))]
         if row.get('priority'):
             refs.append(e(row['priority']))
         parts.append(f'<div class="row">{tag(row["status"])} <small>{" · ".join(refs)}</small>'
                      f'<p>{e(row["source"])}</p>')
+        for detail in review_status.profile_details(row, lambda ru,en: ru):
+            parts.append('<p>' + e(detail) + '</p>')
         if 'exclusion' in row:
             parts.append('<p><b>Основание исключения пути</b> · '+e(row['exclusion'])+'</p>')
         if 'obligation' in row:
@@ -173,7 +173,7 @@ def coverage(report):
     for rule in report['rules']:
         rules[rule['area']].append(rule)
     for gap in report['gaps']:
-        refs = [e(gap['level'].upper()), scope(gap['scope']), e(gap['target']), *map(e, gap.get('paths', []))]
+        refs = [e(review_status.practice_level(gap, lambda ru,en: ru)), scope(gap['scope']), e(gap['target']), *map(e, gap.get('paths', []))]
         if 'obligation' in gap:
             obj=gap['obligation']
             refs.extend([e(obj['promise']),e(obj['source'])])
@@ -502,10 +502,8 @@ def render(report):
             if report[key]:
                 parts.append(f'<p><b>{label}</b> · {", ".join(map(e, report[key]))}</p>')
         parts.append('<details><summary>Покрытие каждого входа</summary>')
-        for p in report['pathCoverage']:
-            parts.append(f'<p><b>{e(p["key"])} · {e(p["label"])}</b> · {e(p["component"])}'
-                         f'<br>Правил · {p["checked"]} · С результатом · {p["decided"]}'
-                         f' · Пары MUST/SHOULD без PASS или FAIL · {p["gaps"]}</p>')
+        for name, detail in review_status.path_lines(report, lambda ru,en: ru):
+            parts.append(f'<p><b>{e(name)}</b><br>{e(detail)}</p>')
         parts.append('</details>')
     for label, key in [('Без результата', 'unavailable'), ('Неначатые пути', 'untouched')]:
         if report[key]:

@@ -11,6 +11,10 @@
 
 ## 17 направлений / 17 areas
 
+Используй таблицу для сверки пропусков. Для каждой существенной роли сопоставь схему или решение с реальной точкой вызова, сборкой, развёртыванием и инструкцией восстановления. Укажи последствие расхождения или причину сохранить решение. Для небольшой функции с необратимым эффектом проверь отказ до и после принятия. Для локального пересчёта без записи обоснуй достаточную защиту. Не требуй платформу без задачи, которую она решит.
+
+Use the rows to find omissions. For each material role, compare architecture and decisions with the call site, build, deployment and recovery instructions. Explain the impact and the smallest useful change or what to keep. Trace failures before and after acceptance even for a tiny critical function. For a repeatable local calculation, explain why simple safeguards suffice.
+
 | ID | Что проверить | What to check |
 |---|---|---|
 | ARC | Границы, владельцы данных, внешние связи, актуальность C4 или равноценной карты | Boundaries, data owners, external links and current diagrams or equivalent descriptions |

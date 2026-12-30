@@ -38,6 +38,61 @@ def coverage_labels(summary, tr):
             yield tr(ru,en), f"{summary[key]} / {summary['objectChecks']}"
 
 
+def practice_level(row, tr):
+    """Read the recorded decision. A ceiling is neither a verdict nor a promise."""
+    level = row.get('level')
+    if not level:
+        return tr('Уровень не указан', 'Level unavailable')
+    parts = []
+    if row.get('obligation'):
+        base = (row.get('catalogDecision') or {}).get('level')
+        parts.append(tr('Каталог ', 'Catalog ') + (base.upper() if base else tr('не указан', 'unavailable')))
+        parts.append(tr('Для объекта ', 'For this object ') + level.upper())
+    elif row.get('pendingObligations'):
+        parts.append(tr('Прежний уровень ', 'Earlier level ') + level.upper())
+    elif level == 'na':
+        parts.append(tr('Вне области', 'Out of scope'))
+    elif level == 'unknown':
+        parts.append(tr('Применимость неизвестна', 'Applicability unknown'))
+    else:
+        parts.append(level.upper())
+    if row.get('ceiling', level) != level:
+        parts.append(tr('Возможный уровень ', 'Possible level ') + row['ceiling'].upper())
+    return ' · '.join(parts)
+
+
+def profile_details(row, tr):
+    """Keep the subject window and each mapped entry's source separate."""
+    profile = row.get('profile', {})
+    for item in [profile, *profile.get('entries', [])]:
+        prefix = ''
+        if item is not profile:
+            prefix = item['key'] + ' · '
+            yield prefix + ' · '.join(filter(None, (item.get('component'), item.get('operation'), item.get('source'))))
+        if item.get('eventSource'):
+            window = tr('Полное окно', 'Complete window') if item.get('complete') else tr('Неполное окно', 'Partial window')
+            yield prefix + ' · '.join([window, item['eventSource'], *item.get('events', [])])
+
+
+def path_lines(report, tr):
+    """One example of unattempted work per mapped path, without scoring coverage."""
+    pending = {}
+    for gap in report.get('unattempted', []):
+        for key in gap.get('paths', []):
+            pending.setdefault(key, gap)
+    for path in report.get('pathCoverage', []):
+        title = ' · '.join((path['key'], path['component'], path['operation']))
+        if path.get('label') and path['label'] != path['operation']:
+            title += ' · ' + path['label']
+        details = [tr('Правил с попыткой ', 'Rules attempted ') + str(path['checked']),
+                   tr('С PASS или FAIL ', 'With PASS or FAIL ') + str(path['decided']),
+                   tr('Пары MUST/SHOULD без PASS или FAIL ', 'MUST/SHOULD pairs without PASS or FAIL ') + str(path['gaps'])]
+        gap = pending.get(path['key'])
+        if gap:
+            details.append(tr('Без попытки', 'Not attempted') + ' · ' + gap['id'] + ' · ' + gap['target'])
+        yield title, ' · '.join(details)
+
+
 def investigations(report):
     """Only recover reported effects. Never copy a withheld remedy or infer a finding."""
     from program import cause_ref, legacy_cause_ref
@@ -478,6 +533,15 @@ def investigation_html(effects, board, tr):
 
 def remaining_lines(report, tr):
     """Separate disagreement about a path stage from check and profile conflicts."""
+    if report.get('unattempted') and report.get('mode') != 'quick':
+        gap = report['unattempted'][0]
+        requirement = next((r.get('requirement') for r in report.get('rules', []) if r['id'] == gap['id']), None)
+        hint = 'explain ' + gap['id']
+        yield tr('Без попытки · пример', 'Not attempted · example'), ' · '.join([
+            gap['scope'], gap['target'], *gap['paths'], gap['id'], practice_level(gap, tr),
+            tr(requirement or hint, hint),
+            tr('Сверьте с источником для этого объекта или укажите границу доступа.',
+               'Check the source for this object or state the access limit.')])
     unavailable = report.get('unavailable', [])
     if unavailable:
         yield tr('Недоступные задания', 'Unavailable jobs'), str(len(unavailable)) + ' · ' + tr(

@@ -19,6 +19,10 @@ For a single job use its protocol below and inspect only the assigned scope. For
 
 ### Перед кратким отчётом
 
+В обзорном проходе сверь [17 направлений](standard.md) с картой и наблюдениями по каждой существенной роли. Если роль не попала в карту, обозначь границу, проверь источник входа и уточни карту отдельным запуском в пределах полномочий. Непроверенное оставь открытым. [Факторы I–XII](factors.md) разбирай дополнительно только по запросу. Для каждого укажи применимость, источник или предел, смысл для роли и действие. Перечень ID или заголовков этого не даёт.
+
+For a project review, build the [profile](profile.md) on both sides of each interface. Reconcile the [17 areas](standard.md) with mapped operations and actual observations. Call out missing roles and the source to check. Only on request, also cover [factors I–XII](factors.md) by deployable role with applicability, evidence or limits, impact and action. A finished queue cannot establish semantic completeness.
+
 В начале и перед завершением сверь [обязательные проверки](expected.md) через program --mandates. Включи поздние предписания. Покажи все цели каждого шага, условия остановки, доступный статический разбор и недостающий результат. Затем пройди [сверку причин](report.md) по всем источникам до отбора главных рисков. Оформи [ссылки на предложения](brief.md) из causeIndex. Проверь каждое исправление отдельно до и после рецензии. Не выдавай изменение во внешней системе за установленное следствие без доказательства.
 
 ## Одно поручение / One assignment

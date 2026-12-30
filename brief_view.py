@@ -36,21 +36,52 @@ def md(value):
     return value
 
 
+def program_sources(data, tr):
+    by_area = {}
+    for row in data.get('program', {}).get('checks', []):
+        area = row['id'].split('-')[0]
+        if area not in data['areas']:
+            continue
+        parts = [row['scope'], row['target'], review_status.practice_level(row, tr), row['status'], row['source']]
+        entries = row.get('profile', {}).get('entries', [])
+        if row.get('profileSource') and not any(e.get('source') == row['profileSource'] for e in entries):
+            parts.append(tr('Профиль ', 'Profile ') + row['profileSource'])
+        parts.extend(review_status.profile_details(row, tr))
+        if row.get('obligation'):
+            promise = row['obligation']
+            parts.extend([tr('Обязательство ', 'Obligation ') + promise['promise'], promise['source']])
+        if row.get('decision'):
+            parts.append(tr('Сверка ', 'Review ') + row['decision'])
+        if row.get('pendingObligations'):
+            parts.append(tr('Прежний результат ', 'Earlier result ') + row['reportedStatus'])
+        for key in ('exclusion', 'nextCheck'):
+            if row.get(key):
+                parts.append(row[key])
+        by_area.setdefault(area, []).append((row['key'] + ' · ' + row['id'], ' · '.join(parts)))
+    return by_area
+
+
 def markdown(data, sections, appendices):
     tr = labels(data)
     names = area_names(data)
+    sources = program_sources(data, tr)
     lines = ['# PraxisLint', '']
     code = {tr('Ревизия', 'Revision'), tr('Источник', 'Source'), tr('Каталог', 'Catalog'),
             tr('Статус', 'Status'), 'source', 'id', 'key', 'lane', 'readyForHandoff'}
     for title, pairs in sections:
         lines.extend(['## ' + md(title), ''])
         for key, value in pairs:
+            details = ()
             if title == tr('Направления в выборке', 'Sample by area'):
+                details = sources.get(key, ())
+                if details and value == 'SKIPPED':
+                    value = tr('Заметка автора', 'Reviewer note') + ' · SKIPPED'
                 key = names[key] + ' · ' + key
             label = '**' + md(key) + '** · ' if key else ''
             if title == 'TLDR' and re.fullmatch('B-[0-9a-f]{24}', key):
                 label = f'[{key}](#{key.lower()}) · '
             lines.append('- ' + label + (backlog.literal(value) if key in code else md(value)))
+            lines.extend('  - ' + md(ref) + ' · ' + md(detail) for ref, detail in details)
         lines.append('')
     for name, raw in appendices:
         fence = '`' * max(3, 1 + max(map(len, re.findall('`+', raw)), default=0))
@@ -270,14 +301,10 @@ def roadmap(data, tr):
 def evidence(data, tr):
     names = area_names(data)
     rows = data['areas']
-    sources = {}
-    for check in data.get('program', {}).get('checks', []):
-        rule = check.get('id')
-        if isinstance(rule, str) and isinstance(check.get('source'), str):
-            sources.setdefault(rule.split('-')[0], []).append((rule, check['source']))
+    sources = program_sources(data, tr)
     body = ['<section id="evidence"><h2>', tr('Направления практик','Practice areas'), '</h2>',
-            '<p class="muted">', tr('Заметки проверяющего. Пропуски обозначены SKIPPED. Статус по тексту не вычисляется.',
-                                    'Reviewer notes. SKIPPED marks omitted areas. No verdict is inferred from prose.'),
+            '<p class="muted">', tr('SKIPPED обозначает пропуск в заметках проверяющего. Источники программы показаны отдельно. Статус по тексту не вычисляется.',
+                                    'SKIPPED marks a missing reviewer note. Program sources are separate. No verdict is inferred from prose.'),
             '</p><nav class="index">']
     for code, note in rows.items():
         style = 'skip' if note == 'SKIPPED' else 'listed'

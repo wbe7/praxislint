@@ -466,6 +466,13 @@ def sections(data):
         if 'expected' in report:
             coverage.extend(('expected.' + k, compact(report['expected'][k]))
                             for k in ('counts', 'open'))
+        coverage.extend(review_status.path_lines(report, label))
+        for gap in report['gaps']:
+            if gap.get('obligation'):
+                promise = gap['obligation']
+                coverage.append((gap['id'], ' · '.join([label('Без PASS или FAIL', 'No PASS or FAIL'),
+                    gap['target'], *gap['paths'],
+                    review_status.practice_level(gap, label), promise['promise'], promise['source']])))
         yield label('Покрытие программы', 'Program coverage'), coverage
     if 'backlog' in data:
         board = data['backlog']
