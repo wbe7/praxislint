@@ -453,6 +453,12 @@ def render(report):
         parts.append('</div>')
     if questions:
         parts.append('<p>Уточните основания до постановки задач.</p>')
+        if report.get('causeIndex') and any(r.get('reportedAction') and r.get('reportedStatus')=='FAIL'
+                                            for r in questions):
+            parts.append('<p>Позднее обязательство. После остановки программы проверьте, есть ли новый вывод '
+                         'по всему исходному объёму. Если его нет, запросите <code>program --revisit-obligation KEY</code> '
+                         'по ключу исходной проверки. После независимого вердикта отдельно сверьте охват пары '
+                         'через <code>revise --edits</code> и <code>--reviews</code>. При сомнении сохраните вопрос.</p>')
         by_area=defaultdict(list)
         for row in questions:
             by_area[row['id'].split('-')[0]].append(row)

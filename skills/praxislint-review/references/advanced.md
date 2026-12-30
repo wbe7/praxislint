@@ -30,6 +30,7 @@ For a project review, build the [profile](profile.md) on both sides of each inte
 - **practice, trace, verify** → [audit](audit.md). Соблюдай lens. Для trace проверь каждый договор до эффекта отдельно от сигнала об успехе. Для подтверждённого нарушения локального договора используй project/, для самостоятельного вопроса о нём — gapAt. Для verify проверь challenge каждой задачи и общие причины через rootCause.
 - **discover, scenario** → [операции](flows.md). Сверь этапы, гарантии и сценарии отдельно. **follow-up** → [программа](program.md), разбери recheck и верни clarifications.
 - **edit, review с claim** → [revise](revise.md). Для revisionNeeds запроси конкретное поручение. В edit уточни основание или только поля replace. Для review нужен другой проверяющий без истории. Без независимой сверки оставь вопрос.
+- **pendingObligations, coverage** → [сверка охвата / coverage review](revise.md). Свяжи исходный FAIL с новой проверкой обязательства. Отдельно проверь всю область замены. / Verify the bound finding first, then review the full replacement independently.
 - **wave review, verify** → [волны](waves.md). **praxislint-match-1** → только раздел проверяющего в [сверке причин](matching.md). **praxislint-roadmap-1** → [планирование](roadmap.md).
 
 ## Передача результата

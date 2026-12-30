@@ -86,15 +86,77 @@ def amended(claim, edit, replace, bounds):
     return dict(claim,basis=basis)
 
 
-def step(context, rows, decisions, checks, bounds, edits, reviews, profile=None):
+def coverage_review(session, context, checks, original, candidate, edit, response, profile, jobs):
+    """A fresh challenge verifies a finding. A separate judgment verifies substitution."""
+    import program
+    fields(edit, 'key token editor replacement')
+    editor = identity(edit['editor'])
+    key, replacement = edit['key'], text(edit['replacement'])
+    require(edit['token'] == context['session'] and session['status'] == 'stopped'
+            and not program.unresolved(session), 'Use the latest completed session seal and finish unavailable work')
+    require(replacement == edit['replacement'] and replacement in checks, 'Unknown replacement')
+    old, new = checks[key], checks[replacement]
+    focus, inputs = program.late_focus(session, old, replacement)
+    prior = old.get('independentReview', {})
+    require(not prior or prior['decision'] == 'confirmed', 'An earlier objection remains open')
+    require(new.get('challenge') and new.get('decision') == 'confirmed' and new.get('quality', {}).get('rule') is True
+            and new.get('heldBy') and not new.get('relatedChecks') and 'guarantee' not in new
+            and new.get('obligation') == focus['obligation'], 'Expected a newly verified bound failure')
+    # Exact literals, full paths and evidence, including the effect and acceptance.
+    # Only the local requirement and its resulting level and challenge may differ.
+    def subject(row):
+        return {k:v for k,v in row.items() if k not in
+                ('key','level','ceiling','challenge','catalogDecision','obligation')}
+    require(subject(original) == subject(candidate)
+            and ('rootCause' not in prior or prior['rootCause'] == new.get('rootCause')),
+            'Different scope, evidence, action or effect. Keep the original hold')
+    require(all(r['key'] == replacement for r in checks.values() if r.get('heldBy') == key),
+            'More than one affected finding. Keep the original hold')
+    job = dict(role='coverage', revision=context['revision'], original=original, claim=candidate, conditions=inputs)
+    if profile:
+        job['profile'] = profile
+    job['token'] = fingerprint([FORMAT, context, edit, job])
+    record = dict(key=key, stage='coverage', edit=edit, suspended=old)
+    if response is None:
+        jobs.append(job)
+    else:
+        fields(response, 'key token reviewer independent decision source', 'coverage counterexample')
+        require(response['token'] == job['token'], 'Stale coverage review')
+        require(response['independent'] is True and identity(response['reviewer']) != editor,
+                'A separate reviewer must attest independence')
+        require(response['decision'] in ('confirmed','disputed','unknown'), 'Invalid coverage decision')
+        text(response['source'])
+        for field in ('coverage','counterexample'):
+            if response['decision'] == 'confirmed' or field in response:
+                text(response.get(field))
+        record.update(stage=response['decision'], review=response)
+    return record
+
+
+def step(context, rows, decisions, checks, bounds, edits, reviews, profile=None, *, session=None, suspended=None):
     """Project a single editorial round. Inputs other than responses come from the coordinator."""
     pending, judgments = indexed(edits), indexed(reviews)
     raw = {r['key']:r for r in rows}
     records, jobs = {}, []
+    linked = set()
+    projected = {r['key']:r for r in checks}
     for check in checks:
+        key = check['key']
+        if suspended and key in suspended and 'replacement' in pending.get(key, {}):
+            edit = pending.pop(key)
+            replacement = text(edit['replacement'])
+            require(replacement not in linked, 'Repeated replacement')
+            linked.add(replacement)
+            record = records[key] = coverage_review(
+                session, context, projected, suspended[key], raw.get(replacement),
+                edit, judgments.pop(key, None), profile, jobs)
+            if record['stage'] == 'confirmed':
+                # Retire only this hold in the projection. Recompute every other
+                # objection from the untouched observations and original verdicts.
+                del raw[key]
+            continue
         if not check.get('revisionNeeds'):
             continue
-        key = check['key']
         record = records[key] = dict(key=key, stage='manual')
         if 'heldBy' in check or check.get('relatedChecks'):
             continue
@@ -147,7 +209,7 @@ def step(context, rows, decisions, checks, bounds, edits, reviews, profile=None)
     require(not pending and not judgments, 'Unexpected amendment or review')
     result = dict(format=FORMAT,context=context,jobs=jobs,records=list(records.values()),
                   counts=dict(Counter(r['stage'] for r in records.values())))
-    return result, [raw[r['key']] for r in rows]
+    return result, list(raw.values())
 
 
 def run(session, revision, plan, project=None, edits=None, reviews=None, export=False):
@@ -159,15 +221,20 @@ def run(session, revision, plan, project=None, edits=None, reviews=None, export=
     original = program.program(session, report=True, expected_revision=revision, expected_map=plan, **options)
     context = dict(revision=revision,session=session['seal'],map=fingerprint(plan),
                    catalog=original['digest'],project=original['projectId'])
-    rules,data = program.review_inputs(deepcopy(session))
+    suspended = {}
+    rules,data = program.review_inputs(deepcopy(session), suspended=suspended)
     rows,profiles,notes,decisions = data
     sheet,rows = step(context,rows,decisions,original['checks'],session.get('depthPlan',{}).get('bounds'),
                       [] if edits is None else deepcopy(edits),[] if reviews is None else deepcopy(reviews),
-                      program.review_profile(deepcopy(project)))
+                      program.review_profile(deepcopy(project)),session=session,suspended=suspended)
     if not export:
         return sheet
     # Supply the original basis before export builds the observation index.
-    records = {r['key']:r for r in sheet['records'] if r['stage'] not in ('edit','manual')}
+    records = {}
+    for record in sheet['records']:
+        if record['stage'] not in ('edit','manual'):
+            linked = 'suspended' in record and record['stage'] == 'confirmed'
+            records[record['edit']['replacement'] if linked else record['key']] = record
     for row in rows:
         if row['key'] in records:
             row['amendment'] = records[row['key']]
@@ -206,7 +273,8 @@ def validate_projection(report):
 
 def configure(actions):
     from program import Once
-    parser=actions.add_parser('revise')
+    parser=actions.add_parser('revise', description='Review amendments and late obligation coverage. '
+                              'See revise.md for replacement pairs in --edits.')
     parser.add_argument('--revision',action=Once,required=True)
     parser.add_argument('--expect-map',action=Once,type=Path,required=True)
     for name in ('project','edits','reviews'):
@@ -235,6 +303,21 @@ def history(row):
     if 'amendment' not in row:
         return
     item = row['amendment']
+    if isinstance(item,dict) and 'suspended' in item:
+        old, new = item['suspended'], item['edit']['replacement']
+        stage = item['stage']
+        require(old['key'] == item['key'] and row.get('key') == (new if stage=='confirmed' else old['key']),
+                'Invalid replacement history')
+        yield 'Сверка охвата', old['key'] + ' → ' + new + ' · ' + stage
+        if stage == 'confirmed':
+            yield 'Исходная проверка в истории', old['reportedStatus'] + ' · ' + old['source']
+            if 'independentReview' in old:
+                yield 'Прежняя сверка', old['independentReview']['decision'] + ' · ' + old['independentReview']['source']
+            yield 'Охват', item['review']['coverage']
+            yield 'Контрпример охвата', item['review']['counterexample']
+        if 'review' in item:
+            yield 'Основание сверки охвата', item['review']['source']
+        return
     require(isinstance(item,dict) and item.get('key')==row.get('key'), 'Invalid amendment history')
     labels = dict(question='Открытый вопрос',review='Ждёт повторной сверки',
                   confirmed='Подтверждено',disputed='Оспорено',unknown='Недостаточно данных')

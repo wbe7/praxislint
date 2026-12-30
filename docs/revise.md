@@ -4,7 +4,7 @@
 
 ## Когда применять
 
-Открой очередь после независимой проверки. Возьми в работу только поручения edit. Проверь причину и последствие. Возможны два вида поручений.
+Открой очередь после независимой проверки. Для позднего обязательства см. «Сверка охвата» ниже. Для редактирования возьми поручения edit. Проверь причину и последствие. Возможны два вида поручений.
 
 | Возражение | Что можно вернуть |
 |---|---|
@@ -78,3 +78,31 @@ python3 praxislint.py backlog --project project.json < revised.json > backlog.js
 Replay the same session, revision, map and project using the commands above. Share only the assigned job and relevant read-only sources. For edit return an array of objects with claim.key as key, the job token and your editor ID. If replace is present, change exactly those fields together. Give the smallest sufficient fix and a reproducible acceptance check with a neighboring control when requested. Without replace, supply only a corrected local basis with promise and at (file:line). If uncertain, supply nextCheck instead of any changes.
 
 Send only the new review job and sources to an independent reviewer. Verify the impact, rule, priority, minimal change and testability. Return an array as in the review examples. Use disputed with a counterexample and all five flags if any fails. Use unknown when evidence is missing. The coordinator checks for conflicting reviews and root cause labels. Archive conflicts separately and leave those jobs open. Retain all answers privately. Replay with both arrays and check readyForHandoff after export. An approved edit alone does not resolve other objections.
+
+## Сверка охвата при позднем обязательстве / Late obligation coverage
+
+Исходный FAIL с `pendingObligations` мог получить вердикт ещё до регистрации обязательства. Этот вердикт остаётся в истории. Сохрани сессию и ответы отдельно. Закончи очередь и повторы недоступных заданий. Используй тот же снимок, карту и проект.
+
+1. Найди новую проверку с `obligation` и независимым `confirmed`. Если её нет и вывод по этому основанию ещё не вынесен, запроси адресную проверку. В примере F4.1 — старый ключ. Флаг можно повторить для разных ключей. Учти лимит программы. Выполни обычный follow-up по focus и затем [независимую проверку](audit.md) через program. Сохрани последний остановленный снимок как session.json.
+
+```sh
+python3 praxislint.py program --revisit-obligation F4.1 --revision "$REV" --expect-map map.json --project project.json < stopped.json > next.json
+```
+
+2. Сверь оба ключа в `program --export`. Для одной однозначной замены запиши в edits.json старый key, новый replacement, ID автора новой проверки и seal последней сессии. Выполни команду `revise --edits` из начала руководства. В старой записи нет нового допуска, даже если тексты совпадают.
+
+```json
+[{"key":"F4.1","replacement":"F12.1","editor":"writer","token":"seal из session.json"}]
+```
+
+3. Отдай только назначение `coverage` и разрешённые источники отдельному рецензенту. Исключи обоих авторов, составителя пары и предыдущего проверяющего. Рецензент сверяет original, claim и полные входные условия conditions с первоисточниками. Проверь каждый путь, условие, источник обязательства, последствие, исправление и критерий приёмки. Попытайся найти потерянный случай. Для полного охвата в reviews.json нужны основание, пояснение охвата и контрпример. Возьми token из задания, key из original.
+
+```json
+[{"key":"F4.1","token":"из coverage","reviewer":"peer","independent":true,"decision":"confirmed","source":"terms.md:8 и decode.py:14","coverage":"Длина сверяется до выдачи кадра на единственном входе, включая обрыв тела","counterexample":"Полный однобайтный кадр принимается"}]
+```
+
+4. При несогласии верни `disputed`, при недостатке данных — `unknown` и укажи причину в source. Без независимого ответа оставь задание открытым. Используй `revise --edits … --reviews … --export` и передай один полученный отчёт в Brief, backlog и планирование. Старая запись видна в `amendment.suspended` при подтверждении. Обычный экспорт сессии остаётся прежним. Не переноси старые ref и согласия на новое основание. Проверь остальные блокировки и решение владельца.
+
+Автоматически проверяется только узкий случай «один к одному». Нужно одно явное позднее обязательство на всех тех же путях объекта, то же правило, профиль, аспект, свидетельство и неизменная задача. Расхождения, частичный охват, разные эффекты, привязка к сценарию или группе гарантий требуют отдельного разбора. Оставь удержание целиком. Не подгоняй формулировки под сравнение.
+
+**English.** Finish the queue and unavailable retries. Use the optional command above only for a missing bound check. Complete the normal follow-up and independent verify jobs. Preserve the latest stopped session. For a single unchanged failure with the same evidence, target, paths, conditions and effect, pair the old key with the newly confirmed replacement in edits.json. Use the new author's ID and session seal. Run revise with --edits. Give only the coverage job and authorized evidence to a separate reviewer who neither authored nor verified the findings nor proposed the pair. Compare original and claim under the full conditions. Check every effect and acceptance case against the obligation and look for a missed case. Use original.key and the job token. Confirm only full coverage with source, coverage rationale and counterexample as above. Otherwise use disputed or unknown with a reason in source. IDs and independence are declarations. Keep ambiguous, partial, scenario-linked or grouped cases on hold. Replay with both arrays and --export. Use that report for the backlog, Brief and roadmap. Check readyForHandoff and owner consent separately.

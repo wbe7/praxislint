@@ -611,6 +611,59 @@ def unresolved(state):
             and i['job']['number'] not in replaced]
 
 
+def late_focus(state, row, replacement=None):
+    """Only an explicit later declaration for this exact subject can support a replacement."""
+    pending = row.get('pendingObligations', [])
+    require(row.get('reportedAction') and row.get('reportedStatus') == 'FAIL' and pending
+            and 'flow' not in row and not any(row['key'] in g['checks'] for g in state.get('guarantees', [])),
+            'Expected a suspended failure without scenario or guarantee links')
+    promise = {k:pending[0][k] for k in ('id', 'source', 'promise')}
+    paths = row['paths'] or [None]
+    require(pending == [dict(promise, path=p) for p in paths],
+            'Partial or mixed obligation. Keep the whole finding on hold')
+    start = int(row['key'][1:].split('.')[0])
+    end = int(replacement[1:].split('.')[0]) if replacement else None
+    declared, inputs = set(), {}
+    for item in state['history']:
+        number = item['job']['number']
+        if number < start or (end is not None and number > end):
+            continue
+        for subject in item['reply'].get('subjects', []):
+            if subject['scope'] != row['scope'] or subject['target'].strip() != row['target']:
+                continue
+            sample = subject.get('paths') or [None]
+            if number > start and promise in subject.get('obligations', []):
+                declared.update(sample)
+            if number in (start, end) and sample == paths:
+                # The rendered profile only retains facts used by the selector.
+                inputs[number] = {k:subject[k] for k in
+                                  ('source','facts','events','eventSource','complete') if k in subject}
+    require(declared.issuperset(paths), 'Missing later obligation on this target and every path')
+    require(start in inputs and (end is None or inputs[start] == inputs.get(end)),
+            'Different input conditions. Keep the original hold')
+    focus = {k:row[k] for k in ('scope','target','paths','id','aspect') if k in row}
+    return dict(focus, obligation=promise), inputs[start]
+
+
+def revisit_obligations(state, rows, keys):
+    require(state['status']=='stopped' and not state['jobs'] and not state.get('deferred')
+            and not unresolved(state), 'Finish the queue and retry unavailable assignments first')
+    by_key = {r['key']:r for r in rows}
+    require(strings(keys) and set(keys) <= by_key.keys(), 'Select suspended observation keys')
+    paths = audit.mapped_paths(state['plan'])
+    for key in keys:
+        focus, inputs = late_focus(state, by_key[key])
+        require(not any(r['status'] in ('PASS','FAIL','N/A')
+                        and r.get('aspect') == focus.get('aspect')
+                        and all(r.get(k) == v for k,v in focus.items()) for r in rows),
+                'Bound check already exists. Inspect its verdict and use revise for coverage')
+        group = [paths[p] for p in focus['paths']]
+        role = 'trace' if group else 'practice'
+        context = {(p, focus['scope'], focus['target']):inputs for p in focus['paths'] or [None]}
+        state['queue'].append(focused(role, group or [audit.prefix(focus['id'])], [focus], context))
+    state['phase'] = 'recovery'
+
+
 def revisit_depth(state,data):
     require('depthPlan' in state and state['phase']=='done' and not state.get('deferred')
             and not state['jobs'],'Finish the exhaustive repository queue before revisiting depth')
@@ -1198,8 +1251,12 @@ def remember_legacy_paths(state,report):
 
 
 def program(payload,replies=(),*,pause=False,resume=False,extend=None,report=False,expected_revision=None,mandates=None,
-            expected_map=None,estimate=False,retry=False,auto_continue=None,flows=None,conflicts=False,bind=None,revisit=False,questions=False,**options):
+            expected_map=None,estimate=False,retry=False,auto_continue=None,flows=None,conflicts=False,bind=None,
+            revisit=False,questions=False,obligation_keys=None,**options):
     check_context(payload,expected_revision,expected_map,options)
+    if obligation_keys is not None:
+        require(expected_revision and expected_map and mandates is None and auto_continue is None,
+                'Revisit obligations with --revision and --expect-map on a saved checkpoint')
     if auto_continue is not None:
         require(type(auto_continue) is int and auto_continue>0, 'Expected a positive automatic pass limit')
         require(not (report or conflicts or bind is not None or revisit or questions or retry),
@@ -1216,8 +1273,8 @@ def program(payload,replies=(),*,pause=False,resume=False,extend=None,report=Fal
         expected.set_mandates(state, mandates, payload['seal'])
         state['seal']=fingerprint(state)
         return state
-    if revisit or questions:
-        require(not (revisit and questions),'Select one recovery phase')
+    if revisit or questions or obligation_keys is not None:
+        require(sum((revisit, questions, obligation_keys is not None)) == 1,'Select one recovery phase')
         require(isinstance(payload,dict) and payload.get('format')==FORMAT
                 and not (pause or resume or replies or retry or report or estimate or options
                          or conflicts or bind is not None or flows is not None),
@@ -1299,6 +1356,8 @@ def program(payload,replies=(),*,pause=False,resume=False,extend=None,report=Fal
     if retry:
         retry_unavailable(state)
     rules,data=review_inputs(state)
+    if obligation_keys is not None:
+        revisit_obligations(state,data[0],obligation_keys)
     if revisit:
         revisit_depth(state,data)
     if questions:
@@ -1319,10 +1378,10 @@ def program(payload,replies=(),*,pause=False,resume=False,extend=None,report=Fal
     return state
 
 
-def review_inputs(state):
+def review_inputs(state, *, suspended=None):
     facts,_,catalog,_=pl.load()
     rules={r['id']:r for r in catalog}
-    data=audit.review_data(state,rules,facts)
+    data=audit.review_data(state,rules,facts,suspended=suspended)
     if state.get('discoverPromises') or state.get('reviewActions'):
         for row in data[0]:
             if row['category'] in audit.ACTION:
@@ -1366,6 +1425,8 @@ def configure(actions):
     parser.add_argument('--expand-map',action='store_true')
     parser.add_argument('--auto-continue',action=Once,type=int,metavar='N',
                         help='Exhaustive only: up to N additional recovery passes within the existing limit')
+    parser.add_argument('--revisit-obligation',action='append',metavar='KEY',
+                        help='Request a focused recheck of a suspended finding. Review coverage separately with revise')
     parser.add_argument('--revisit-depth',action='store_true')
     parser.add_argument('--revisit-scenarios',action='store_true')
     parser.add_argument('--retry-unavailable',action='store_true')
@@ -1505,7 +1566,7 @@ def command(args):
     if args.expand_map:
         check_context(payload,args.revision,expected_map,options)
         require(not (options or args.auto_continue is not None or args.reply or args.solo or args.conflicts or args.pause or args.resume or
-                args.extend is not None or args.revisit_depth or args.revisit_scenarios or args.retry_unavailable or
+                args.extend is not None or args.revisit_depth or args.revisit_scenarios or args.revisit_obligation or args.retry_unavailable or
                 args.export or args.html or args.preview),'Use --expand-map alone')
         program(payload,report=True)
         result=depth.expand_map(payload)
@@ -1520,7 +1581,8 @@ def command(args):
         require(checkpoint.get('objectCoverage'), 'Start a new Exhaustive program')
         replies=expected.solo(checkpoint,read(args.solo))
     result=program(payload,replies,expected_revision=args.revision,
-                   expected_map=expected_map,conflicts=args.conflicts,pause=args.pause,resume=args.resume,
+                   expected_map=expected_map,obligation_keys=args.revisit_obligation,
+                   conflicts=args.conflicts,pause=args.pause,resume=args.resume,
                    extend=args.extend,auto_continue=args.auto_continue,revisit=args.revisit_depth,questions=args.revisit_scenarios,retry=args.retry_unavailable,report=args.export or args.html,estimate=args.preview,**options)
     if args.html:
         from audit_view import render

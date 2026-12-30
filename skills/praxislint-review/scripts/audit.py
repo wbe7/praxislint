@@ -450,7 +450,7 @@ def partition_observations(state, rows, pending, rules):
     return locked
 
 
-def review_data(state, rules, facts):
+def review_data(state, rules, facts, *, suspended=None):
     rows, profiles, notes, decisions = [], [], {}, {}
     scenario_history = set()
     declared = {}
@@ -518,6 +518,8 @@ def review_data(state, rules, facts):
                 # Preserve the author's observation without releasing a draft or
                 # treating the old remedy as evidence for the new obligation.
                 if row['category'] in ACTION:
+                    if suspended is not None:
+                        suspended[row['key']] = dict(row)
                     row['reportedAction']={k:row[k] for k in ('category','cause','consequence')}
                     row['withheldWork'] = same_work(row)[2]
                 row.update(reportedStatus=row['status'],status='UNKNOWN',category='question',
