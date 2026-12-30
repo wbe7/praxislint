@@ -213,14 +213,17 @@ def tasks(data, tr, sections):
     for i, item in enumerate(reviewed):
         key, priority = item['key'], item['priority'] or '—'
         ready = item['readyForHandoff']
+        consent = review_status.approval_note(item, tr)
         if not ready:
             title = tr('Передача приостановлена','Handoff withheld')
+            if consent:
+                title += ' · ' + consent
         elif item['lane'] == 'accepted':
             title = tr('Принято владельцем и допущено','Accepted and cleared')
         elif item['lane'] == 'proposed':
             title = tr('Допуск к передаче на согласование','Cleared for handoff to the owner for discussion')
         else:
-            title = tr('Сверьте решение владельца','Check the owner decision')
+            title = consent or tr('Сверьте решение владельца','Check the owner decision')
         title += ' · ' + esc(item['lane'])
         tone = 'fixed' if ready and item['lane'] == 'accepted' else 'notObserved'
         body.append(f'<article class="task {esc(priority)}" id="card-{i}"><header><strong class="priority">{esc(priority)}</strong>'

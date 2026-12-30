@@ -207,6 +207,31 @@ def overview(board, tr):
     yield tr('Открытые вопросы','Open questions'), str(len(board['questions']))
 
 
+def prior_approval(item):
+    return item['lane'] == 'review' and (item['decision'] or {}).get('status') == 'accepted'
+
+
+def approval_note(item, tr):
+    if prior_approval(item):
+        return tr('Нужно повторное согласование', 'Owner approval needs renewal')
+    if item['lane'] == 'accepted':
+        return tr('Принято владельцем', 'Accepted by owner')
+
+
+def decision_counts(items, tr):
+    """Use the final lane for current consent and the stored decision for history."""
+    ready = sum(i['readyForHandoff'] for i in items)
+    accepted = [i for i in items if i['lane'] == 'accepted']
+    prior = sum(prior_approval(i) for i in items)
+    yield tr('Ключи с техническим допуском', 'Keys cleared for handoff'), str(ready)
+    yield tr('Удержанные ключи', 'Blocked keys'), str(len(items) - ready)
+    yield tr('Действующее согласие владельца', 'Current owner approvals'), str(len(accepted))
+    yield tr('Приняты владельцем и допущены', 'Accepted by owner and cleared'), str(
+        sum(i['readyForHandoff'] for i in accepted))
+    if prior or accepted:
+        yield tr('Прежнее согласие на пересмотре', 'Prior approvals under review'), str(prior)
+
+
 def decision_summary(data, tr):
     """Use the final board only. Evidence may cite the same card many times."""
     report = data['program']
@@ -215,11 +240,10 @@ def decision_summary(data, tr):
     board = data.get('backlog')
     if board is not None:
         items = board['items']
-        ready = sum(item['readyForHandoff'] for item in items)
-        accepted = sum((item['decision'] or {}).get('status') == 'accepted' for item in items)
-        counts.extend([tr('Ключи с допуском', 'Cleared keys') + ' ' + str(ready),
-                       tr('Удержанные ключи', 'Blocked keys') + ' ' + str(len(items)-ready),
-                       tr('Решения о принятии', 'Owner acceptances') + ' ' + str(accepted)])
+        if items:
+            counts.extend(label + ' ' + count for label, count in decision_counts(items, tr))
+        else:
+            counts.append(tr('Карточки бэклога', 'Backlog cards') + ' 0')
     yield tr('Сводка', 'Summary'), ' · '.join(counts)
     if board is None:
         return
@@ -237,7 +261,8 @@ def decision_summary(data, tr):
         title = tr('Допуск', 'Cleared') if cleared else tr('Удержание', 'Hold')
         for item in cards[:2]:
             name = item['title']
-            parts = [title, item['lane'], name if len(name)<=120 else name[:119]+'…',
+            lane = approval_note(item, tr) or item['lane']
+            parts = [title, lane, name if len(name)<=120 else name[:119]+'…',
                      tr('Свидетельств', 'Evidence records') + ' ' + str(len(item['evidence']))]
             if not cleared:
                 parts.append(next(hold_labels(item['handoffBlockers'], tr),
@@ -259,12 +284,8 @@ def proposal_counts(data, tr):
     if 'backlog' in data:
         items = data['backlog']['items']
         yield tr('Карточки бэклога', 'Backlog cards'), str(len(items))
-        yield tr('Из них прошли проверку передачи', 'Of these, cleared for handoff'), str(
-            sum(i['readyForHandoff'] for i in items))
-        yield tr('Решение владельца «принято»', 'Owner decision to accept'), str(
-            sum((i['decision'] or {}).get('status') == 'accepted' for i in items))
-        yield tr('Приняты владельцем и допущены', 'Accepted by owner and cleared'), str(
-            sum(i['readyForHandoff'] and i['lane'] == 'accepted' for i in items))
+        if items:
+            yield from decision_counts(items, tr)
 
 
 def hold_labels(blockers, tr):

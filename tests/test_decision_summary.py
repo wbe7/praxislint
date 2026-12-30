@@ -23,13 +23,13 @@ PROJECT = dict(id='typesetter', asOf='2027-02-01')
 FORMATS = ('svg', 'pdf', 'png', 'eps', 'webp')
 
 
-def products():
+def layout_report(formats=FORMATS):
     # One shared width guard and two independent options at the same call site.
     checks = [custom(id='project/' + name, source='layout.py:8',
                      basis=dict(promise='Preserve the width of '+name, at='formats.md:2'),
                      cause='One scale ignores width', consequence='Clipped '+name,
                      fix='Honor width in the shared scaler', acceptance='Retain width for '+name)
-              for name in FORMATS]
+              for name in formats]
     for name in ('font', 'margin'):
         checks.append(custom(id='project/'+name, source='layout.py:8',
                              basis=dict(promise='Keep '+name, at='formats.md:3'),
@@ -44,13 +44,17 @@ def products():
                 if not claim.get('challenge'):
                     continue
                 row.update(source='layout.py:8', counterexample='Default size retained')
-                if claim['id'].split('/')[-1] in FORMATS:
+                if claim['id'].split('/')[-1] in formats:
                     row['rootCause'] = dict(boundary='layout', mechanism='shared scaler')
                 else:
                     row.pop('rootCause', None)
             replies.append(reply)
         state = program(state, replies)
-    report = program(state, report=True)
+    return program(state, report=True)
+
+
+def products():
+    report = layout_report()
     board = backlog.build(report, PROJECT)
     group, = board['handoffReviews']
     merge = confirmed(group)
@@ -109,8 +113,8 @@ class DecisionSummary(unittest.TestCase):
         notes = linked(report,config)
         self.assertEqual(notes['backlog'],backlog.build(report,config))
         self.assertEqual(len([c for c in notes['causes'] if c['backlogKey']==shared['key']]), 5)
-        for lang, markers in [('en',('Observations','Cleared keys','Blocked keys','Standalone proposals')),
-                              ('ru',('Наблюдения','Ключи с допуском','Удержанные ключи','Отдельные предложения'))]:
+        for lang, markers in [('en',('Observations','Keys cleared for handoff','Blocked keys','Standalone proposals')),
+                              ('ru',('Наблюдения','Ключи с техническим допуском','Удержанные ключи','Отдельные предложения'))]:
             notes['lang'] = lang
             for view in (brief.html(notes),brief.markdown(notes)):
                 top = view.split('## ',2)[1] if view.startswith('#') else view.split('</section>')[0]
@@ -118,6 +122,58 @@ class DecisionSummary(unittest.TestCase):
                     self.assertIn(marker+' '+str(n),top)
                 self.assertIn(shared['key'],top)
         self.assertEqual(report,original)
+
+    def assert_approvals(self, report, config, previous, counts, hidden=None):
+        notes = dict(format=brief.NOTES, revision=report['revision'], scope='layout', limits='sample',
+                     tldr='Check sizing.', first='Compare samples.', keep=[], risks=[], gaps=[],
+                     areas={'DEV':'Options'}, tasks=[], roadmap=dict(next=[], later=[]))
+        for lang, labels in [
+                ('ru', ('Ключи с техническим допуском', 'Действующее согласие владельца',
+                        'Приняты владельцем и допущены', 'Прежнее согласие на пересмотре')),
+                ('en', ('Keys cleared for handoff', 'Current owner approvals',
+                        'Accepted by owner and cleared', 'Prior approvals under review'))]:
+            data = brief.build(dict(notes, lang=lang), report, config, previous)
+            original = deepcopy(data)
+            for render in (brief.markdown, brief.html):
+                page = render(data)
+                if render == brief.markdown:
+                    top = page.split('## ', 2)[1]
+                    proposals = page.split('## ' + ('Предложения' if lang == 'ru' else 'Proposals') + '\n')[1].split('## ')[0]
+                else:
+                    top = page.split('</section>')[0]
+                    proposals = page.split('<section id="tasks">')[1].split('</section>')[0]
+                if hidden:
+                    self.assertNotIn(hidden, top)
+                for label, count in zip(labels, counts):
+                    self.assertIn(f'{label} {count}', top)
+                    detail = f'**{label}** · {count}' if render == brief.markdown else f'{label} {count}'
+                    self.assertIn(detail, proposals)
+                self.assertEqual(data, original)
+        return data['backlog']
+
+    def test_hidden_owner_decision_changes_when_due(self):
+        report = layout_report(FORMATS[:1])
+        board = backlog.build(report, PROJECT)
+        first, second, last = board['items']
+        for date, current in [('2027-01-31', 0), ('2027-03-01', 1)]:
+            with self.subTest(date=date):
+                decisions = [decision(i, review='2027-01-29') for i in (first, second)]
+                decisions.append(decision(last, status='accepted', review=date))
+                result = self.assert_approvals(report, dict(PROJECT, decisions=decisions), board,
+                                               (3, current, current, 1-current), last['key'])
+                self.assertEqual(result['items'][2]['key'], last['key'])
+                self.assertEqual(roadmap.purpose(result['items'][2]), 'accepted' if current else 'reconsider')
+
+    def test_held_approval_and_expanded_scope(self):
+        report, raw, group = products()
+        original = next(i for i in raw['items'] if i['key'] == group['merges'][0]['into'])
+        owner = decision(original, status='accepted')
+        held = self.assert_approvals(report, dict(PROJECT, decisions=[owner]), raw, (2, 1, 0, 0))
+        approved, = [i for i in held['items'] if i['lane'] == 'accepted']
+        self.assertEqual(roadmap.purpose(approved), 'verify')
+        expanded = self.assert_approvals(report, dict(group, decisions=[owner]), held, (3, 0, 0, 1))
+        changed, = [i for i in expanded['items'] if i['key'] == original['key']]
+        self.assertEqual((changed['decisionContent'], roadmap.purpose(changed)), ('unmatched', 'reconsider'))
 
     def test_question_and_action_precede_review_details(self):
         notes, report = decoder()
