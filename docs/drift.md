@@ -79,6 +79,12 @@ python3 praxislint.py drift --project examples/project.json --previous examples/
 
 Поле `ambiguousEntries` хранит отпечатки неоднозначных адресов, когда они известны. Старые версии могут отклонить такой Drift. Продолжай цепочку тем же обновлённым комплектом. Он читает прежние снимки, но не восстановит соседа, которого нет в старом экспорте, или уже утраченную историю спора. При сомнении повтори экспорт из сохранённых сессий с исходными картами и пересобери сравнение с первого затронутого среза. Для разделения входов подтверди различимые признаки в карте или после ручной сверки начни отдельную цепочку с проверенного снимка. Сохрани прежние результаты без правки.
 
+### Точное условие гарантии
+
+Для явно привязанных гарантий Drift различает регистр и пробелы в `operation`, `stage`, `condition` и `promise`. Если раньше проверили канал `North`, а теперь только `north`, прежняя проверка получит `not_checked`, новая — `new`. Даже редакционная замена требует ручной сверки. Пустой источник проверки или привязки даёт `source_missing`. Внутри одного аудита правила `program --bind` прежние. Если разные условия уже объединены в первичной оценке, Drift их не разделит.
+
+При сообщении `Legacy Drift` останови сравнение. Старый ключ потерял точное написание. Сохрани исходники без правок и заново выполни команды выше в порядке ревизий, начиная с первого первичного отчёта, в новые файлы. Для одной пары передай первый отчёт прямо в `--previous`. Если исходных условий нет, проверь их заново и начни новую серию без вывода об изменении. Старые снимки без таких привязок читаются как прежде.
+
 ## Границы сравнения
 
 - Сопоставление учитывает ID проекта, область, объект и правило, а также аспект и [гарантию](guarantees.md), если они указаны. Для входа учитываются компонент, операция, название и источник объявления без конечного номера строки. Общее свидетельство разворачивается по входам. Идентификаторы поручений и номера входов могут меняться. При переименовании сопоставь `not_checked` старого объекта с `new` нового вручную. Старые профили входов без компонента требуют уточнения.
@@ -89,11 +95,15 @@ python3 praxislint.py drift --project examples/project.json --previous examples/
 
 > Include a reusable sample with this Standard review. Preserve passing guarantees even when they have no task. Tell me when to check them again.
 
-On request, deliver `project.json` (stable `id`), `report-1.json` and `drift-1.json` with the first Brief. Use a full export if available. Start a new program with `--project project.json` to bind the ID. Otherwise use the sample above above with the actual commit and catalog `digest` from `explain DEV-001`. Give each check a unique key. Keep the component and operation in `target` and separate conditions in `aspect`. Cite the promise, source location and observed effect. Verify levels and local obligations. Record limits and review triggers. Give the next reviewer only the objects and conditions, without past answers. Keep originals, hashes and any backlog with its acceptance criteria privately. Return the files inline if writing is unauthorized.
+On request, deliver `project.json` (stable `id`), `report-1.json` and `drift-1.json` with the first Brief. Use a full export if available. Start a new program with `--project project.json` to bind the ID. Otherwise use the sample above with the actual commit and catalog `digest` from `explain DEV-001`. Give each check a unique key. Keep the component and operation in `target` and separate conditions in `aspect`. Cite the promise, source location and observed effect. Verify levels and local obligations. Record limits and review triggers. Give the next reviewer only the objects and conditions, without past answers. Keep originals, hashes and any backlog with its acceptance criteria privately. Return the files inline if writing is unauthorized.
 
 Use the two shell commands above from a private directory with fresh output names. Set `cli` to the trusted absolute script path or use `python3 -I "$runner"` with the review skill’s runner. Check each exit status. With `--repo`, provide the authorized Git root, explicit matching project IDs, full commit IDs and local history. This checks ancestry, including carried references. Verify project ownership and source truth yourself. For exports without Git or a project ID, omit the flag and verify both origin and order manually. Stop if uncertain.
 
 A focused recheck is enough for selected conditions. Freeze the new review and its hash independently before opening old findings. Compare by subject even when totals match. Give both sources, impact and the next check. A regression in a guarantee is distinct from a returning task. Require the original defect, acceptance of every criterion (`comparison.fixed`), then a confirmed recurrence of the same work (`comparison.returned`). Recheck owner scope before starting.
+
+For bound guarantees, Drift matches `operation`, `stage`, `condition` and `promise` exactly, including case and whitespace. A wording change may split the match. Check both sources. Drift cannot recover distinctions already merged by `program --bind`.
+
+If you see `Legacy Drift`, that snapshot lost the original spelling. Replay the original report exports in order into fresh files. For one pair, pass the first export directly to `--previous`. Without the original conditions, recheck and start a fresh baseline. Older snapshots without bindings remain usable.
 
 A prior Drift file can preserve earlier decisions across gaps. Inspect `before` and `current` for each entry, including passing commitments without tasks. Verify the actual sources, revision order, object identity and policy before relying on a change. Missing evidence, disputed findings and skipped checks cannot prove regression or recovery. A passing check never closes a task automatically. Use the separate backlog acceptance process.
 

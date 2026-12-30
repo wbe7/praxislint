@@ -6,7 +6,6 @@ import sys
 import backlog
 import continuity
 import flow_sources
-import guarantees
 import praxislint as pl
 from assessment import array, fields, obligations, require, strings, text
 from discovery import fingerprint
@@ -53,7 +52,16 @@ def command(args):
 
 
 def identity(project_id, subject):
-    return 'D-' + fingerprint([project_id, subject])[:24]
+    parts = [project_id, subject]
+    if 'guarantee' in subject:
+        # A folded legacy tuple can look exactly like a lowercase literal.
+        # Separate only these keys, keeping the four fields and all other IDs.
+        values = array(subject['guarantee'])
+        require(len(values) == 4, 'Expected four guarantee fields')
+        for value in values:
+            text(value)  # Validate without stripping meaningful whitespace.
+        parts.append('literal-guarantee-1')
+    return 'D-' + fingerprint(parts)[:24]
 
 
 def subjects(row, project_id):
@@ -72,7 +80,9 @@ def subjects(row, project_id):
     if 'guarantee' in row:
         group = row['guarantee']
         fields(group, 'operation stage condition promise source checks')
-        subject['guarantee'] = list(guarantees.identity(group))
+        # Within-review reconciliation deliberately groups similar wording.
+        # Across revisions even a single character can select a different case.
+        subject['guarantee'] = [group[k] for k in ('operation', 'stage', 'condition', 'promise')]
     for entry in entries or [None]:
         obj = dict(subject)
         if entry:
@@ -113,10 +123,13 @@ def uncertainty(row, observation):
     status, level = observation['status'], observation['level']
     if status == 'NOT_CHECKED':
         return 'not_checked'
-    source = observation['source']
-    require(source is None or isinstance(source, str), 'Invalid source')
-    if not source or not source.strip():
-        return 'source_missing'
+    sources = [observation['source']]
+    if isinstance(row.get('guarantee'), dict):
+        sources.append(row['guarantee'].get('source'))
+    for source in sources:
+        require(source is None or isinstance(source, str), 'Invalid source')
+        if not source or not source.strip():
+            return 'source_missing'
     if (row.get('decision', '') not in ('', 'confirmed') or 'heldBy' in row or
             (row.get('decision') == 'confirmed' and not row.get('verification')) or
             (row.get('challenge') and row.get('decision') != 'confirmed')):
@@ -184,8 +197,13 @@ def snapshot(report, project_id, ambiguous=None):
 
 def validate_record(record, key, project_id):
     fields(record, 'subject revision digest evidence status', 'reason')
-    require(isinstance(record['subject'], dict) and identity(project_id, record['subject']) == key,
-            'Drift subject mismatch')
+    subject = record['subject']
+    require(isinstance(subject, dict), 'Drift subject mismatch')
+    if identity(project_id, subject) != key:
+        if 'guarantee' in subject and key == 'D-' + fingerprint([project_id, subject])[:24]:
+            raise ValueError('Legacy Drift lost exact guarantee text. Rebuild Drift from the original '
+                             'report exports in order, or recheck and start a new baseline.')
+        raise ValueError('Drift subject mismatch')
     text(record['revision'])
     text(record['digest'])
     status = record['status']

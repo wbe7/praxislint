@@ -85,6 +85,68 @@ class Drift(unittest.TestCase):
                          scenarioCoverage=indexed)
         self.assertEqual(result['counts'], {'source_missing': 1, 'preserved': 1})
 
+    def test_bound_literals_are_exact_across_reports_and_gaps(self):
+        group = dict(operation='collect', stage='decode', condition='band', promise='warn',
+                     source='spec:3', checks=['F1.1'])
+        first = export('a', check(guarantee=group))
+        saved = drift.build(first, PROJECT)
+        for field in ('operation', 'stage', 'condition', 'promise'):
+            for left, right in [('North', 'north'), ('x  y', 'x y'), ('a\tb', 'a b'),
+                                ('item ', 'item'), ('ß', 'ss')]:
+                with self.subTest(field=field, left=left, right=right):
+                    old = export('a', check(guarantee=dict(group, **{field:left})))
+                    changed = check('FAIL', guarantee=dict(group, **{field:right}))
+                    reverse = compare(export('a', changed), old['checks'][0])
+                    self.assertEqual(reverse['counts'], {'new':1, 'not_checked':1})
+                    for prior in (old, drift.build(old, PROJECT)):
+                        split = compare(prior, changed)
+                        self.assertEqual(split['counts'], {'new':1, 'not_checked':1})
+                        later = drift.build(export('c', dict(old['checks'][0], status='FAIL')),
+                                            PROJECT, split)
+                        self.assertEqual(later['counts'], {'regression':1, 'not_checked':1})
+        moved = dict(group, checks=['K2'], source='spec:11')
+        failed = check('FAIL', key='K2', guarantee=moved)
+        lost = compare(saved, dict(failed, source=''))
+        self.assertEqual(lost['counts'], {'source_missing':1})
+        self.assertEqual(compare(saved, dict(failed, guarantee=dict(moved, source=' ')))['counts'],
+                         {'source_missing':1})
+        gap = drift.build(export('gap'), PROJECT, lost)
+        current = drift.build(export('c', failed), PROJECT, gap)
+        self.assertEqual(current['counts'], {'regression':1})
+        self.assertEqual(current['items'][0]['before']['revision'], 'a')
+        fixed = drift.build(export('d', check(guarantee=group)), PROJECT, current)
+        self.assertEqual(fixed['counts'], {'now_passing':1})
+        for invalid in (None, '', '  ', 42):
+            with self.assertRaises(ValueError):
+                compare(saved, check(guarantee=dict(group, stage=invalid)))
+
+    def test_old_folded_guarantees_need_original_reports_even_for_lowercase(self):
+        # Freeze the former key and subject independently of the current writer.
+        group = dict(operation='collect', stage='decode', condition='north', promise='warn',
+                     source='spec:3', checks=['F1.1'])
+        report = export('a', check(guarantee=group))
+        current = drift.build(report, PROJECT)
+        changed = deepcopy(current)
+        changed['items'][0]['current']['subject']['guarantee'][2] = 'North'
+        changed['seal'] = fingerprint({k:v for k,v in changed.items() if k!='seal'})
+        with self.assertRaisesRegex(ValueError, 'subject mismatch'):
+            compare(changed, check(guarantee=group))
+        legacy = deepcopy(current)
+        item, = legacy['items']
+        subject = item['current']['subject']
+        subject['guarantee'] = ['collect', 'decode', 'north', 'warn']
+        item['key'] = 'D-' + fingerprint([PROJECT['id'], subject])[:24]
+        legacy['seal'] = fingerprint({k:v for k,v in legacy.items() if k!='seal'})
+        unchanged = deepcopy(legacy)
+        for status in ('PASS','FAIL'):
+            with self.assertRaisesRegex(ValueError, 'original'):
+                compare(legacy, check(status, guarantee=group))
+        self.assertEqual(legacy, unchanged)
+        self.assertEqual(compare(report, check(guarantee=group))['counts'], {'preserved':1})
+        legacy['items'][0]['transition'] = 'preserved'
+        with self.assertRaisesRegex(ValueError, 'snapshot changed'):
+            compare(legacy, check(guarantee=group))
+
     def test_local_promise_requires_same_contract(self):
         basis = {'promise': 'Publish one copy', 'at': 'terms.md:3'}
         row = check(scope='operation', id='project/unique', level='project', basis=basis)
