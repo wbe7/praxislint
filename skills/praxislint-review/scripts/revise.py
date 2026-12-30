@@ -133,15 +133,161 @@ def coverage_review(session, context, checks, original, candidate, edit, respons
     return record
 
 
-def step(context, rows, decisions, checks, bounds, edits, reviews, profile=None, *, session=None, suspended=None):
+def coverage_set(session, report, raw, suspended, key):
+    """Derive the entire work family before considering any proposed links."""
+    import program
+    require(suspended and key in suspended, 'Select a suspended FAIL from program --export')
+    checks = {r['key']:r for r in report['checks']}
+    old = checks[key]
+    original = suspended[key]
+    actions = {k:suspended.get(k, r) for k,r in raw.items() if k in suspended or r['category'] in audit.ACTION}
+    families = audit.work_groups(actions.values())
+    family = families[audit.same_work(original)[2]]
+    members = [k for k,r in actions.items() if k != key and
+               (checks[k].get('heldBy') == key or families[audit.same_work(r)[2]] == family)]
+    blockers = []
+    if session['status'] != 'stopped' or program.unresolved(session):
+        blockers.append('Finish the queue and retry unavailable assignments first')
+    prior = old.get('independentReview')
+    if prior and prior['decision'] != 'confirmed':
+        blockers.append(key + ': an earlier objection remains open')
+    try:
+        focus, inputs = program.late_focus(session, old, linked=True)
+    except ValueError as error:
+        blockers.append(key + ': ' + str(error))
+        focus = inputs = None
+    if not members and focus and not blockers:
+        existing = program.bound_findings(raw.values(), focus)
+        blockers.append('No matching work. Check '+', '.join(existing) if existing else
+                        'Missing bound finding. Request program --revisit-obligation '+key)
+    claims = []
+    selected = {key,*members}
+
+    def comparable_claim(row):
+        # Only a new acceptance case or an explicitly reviewed refinement
+        # may differ within the same action. Compare the unfiltered inputs too.
+        return {k:v for k,v in row.items() if k not in
+                ('key','level','ceiling','challenge','catalogDecision','obligation','flow','aspect','acceptance')}
+
+    for k in members:
+        row, claim = checks[k], raw[k]
+        try:
+            require(not row.get('relatedChecks'), 'Resolve conflicts with program --conflicts and --bind from primary evidence')
+            require(row.get('decision') == 'confirmed' and row.get('challenge')
+                    and row.get('quality',{}).get('rule') is True,
+                    'Need a confirmed challenge. Inspect verdict and evidence in program --export')
+            require(row.get('heldBy') == key, 'Check separate hold or work scope in program --export')
+            require(claim.get('flow',old.get('flow')) == old.get('flow')
+                    and comparable_claim(original) == comparable_claim(claim),
+                    'Different scope, source, effect or fix')
+            bound, _ = program.late_focus(session, old, k, linked=True)
+            require(claim.get('obligation') == bound['obligation'], 'Different obligation or source')
+            require('aspect' not in old or 'aspect' in row, 'Missing original aspect or its explicit refinement')
+            require('guarantee' not in old or row.get('guarantee') == old['guarantee'],
+                    'Old guarantee has no matching replacement')
+            if 'guarantee' in row:
+                require(set(row['guarantee']['checks']) <= selected, 'Guarantee includes another subject')
+            claims.append(dict(claim,guarantee=row['guarantee']) if 'guarantee' in row else claim)
+        except ValueError as error:
+            blockers.append(k + ': ' + str(error))
+    roots = [checks[k].get('rootCause') for k in members]
+    if prior and 'rootCause' in prior:
+        roots.append(prior['rootCause'])
+    if any(root != roots[0] for root in roots):
+        blockers.append('Different root causes. Reconcile separately')
+    if claims and not any(c['acceptance'] == original['acceptance'] for c in claims):
+        blockers.append('No verified check preserves the original acceptance criterion')
+    cases = [r for r in report.get('scenarioCoverage',{}).get('results',[])
+             if selected.intersection(r.get('refs',[]))]
+    result = dict(key=key,members=members,blockers=blockers,
+                  checks=[{k:r[k] for k in ('key','target','paths','id','aspect','source','decision','heldBy',
+                                            'pendingObligations','obligation','flow') if k in r}
+                          for r in checks.values() if r['key'] in selected])
+    if not blockers:
+        result['edit'] = dict(key=key,token=session['seal'],editor='',replacements=members,
+                              authors=dict.fromkeys([key,*members],''),
+                              verifiers=dict.fromkeys(([key] if prior else [])+members,''))
+    job = dict(role='coverage',revision=report['revision'],original=original,claims=claims,
+               conditions=inputs,scenarios=cases)
+    if 'flow' in old:
+        job['flow'] = next(f for f in session['flows']['flows'] if f['id']==old['flow'])
+    if 'guarantee' in old:
+        job['originalGuarantee'] = old['guarantee']
+    return result, job
+
+
+def review_set(context, preview, job, edit, response, profile, jobs, old):
+    """Require an independent decision for each edge and the entire set."""
+    require(not preview['blockers'], ' · '.join(preview['blockers']))
+    fields(edit,'key token editor authors verifiers replacements')
+    require(edit['token'] == context['session'] and edit['replacements'] == preview['members'],
+            'Stale or incomplete replacement set. Inspect revise --coverage')
+    participants = {identity(edit['editor'])}
+    for role in ('authors','verifiers'):
+        people = edit[role]
+        require(isinstance(people,dict) and people.keys() == preview['edit'][role].keys(),
+                'Identify every participant in '+role)
+        participants.update(identity(person) for person in people.values())
+    require(set(map(identity,edit['authors'].values())).isdisjoint(map(identity,edit['verifiers'].values())),
+            'Claim authors cannot verify the same work')
+    if profile:
+        job['profile'] = profile
+    job['token'] = fingerprint([FORMAT,context,edit,job])
+    record = dict(key=old['key'],stage='coverage',edit=edit,suspended=old)
+    if response is None:
+        jobs.append(job)
+        return record
+    fields(response,'key token reviewer independent decision source','coverage counterexample links')
+    require(response['token'] == job['token'], 'Stale coverage review')
+    require(response['independent'] is True and identity(response['reviewer']) not in participants,
+            'Use a new reviewer independent of every author, verifier and editor')
+    require(response['decision'] in ('confirmed','disputed','unknown'), 'Invalid coverage decision')
+
+    def evidence(value):
+        require(any(c.isalnum() for c in comparable(text(value))), 'Give concrete evidence for coverage')
+
+    evidence(response['source'])
+    if response['decision'] == 'confirmed':
+        evidence(response.get('coverage'))
+        evidence(response.get('counterexample'))
+        links = indexed(response.get('links'))
+        require(links.keys() == set(preview['members']), 'Review every replacement exactly once')
+        for claim in job['claims']:
+            link = links[claim['key']]
+            relation = 'same' if claim.get('aspect') == old.get('aspect') else 'refines'
+            fields(link,'key originalAspect aspect relation decision source coverage'
+                   + (' refinement' if relation=='refines' else ''))
+            require(link['decision']=='confirmed' and link['originalAspect']==old.get('aspect')
+                    and link['aspect']==claim.get('aspect') and link['relation']==relation,
+                    'Confirm the exact aspect or justify its refinement')
+            if relation == 'refines':
+                evidence(link['refinement'])
+            evidence(link['source'])
+            evidence(link['coverage'])
+    record.update(stage=response['decision'],review=response)
+    return record
+
+
+def step(context, rows, decisions, checks, bounds, edits, reviews, profile=None, *, session=None, suspended=None, report=None):
     """Project a single editorial round. Inputs other than responses come from the coordinator."""
     pending, judgments = indexed(edits), indexed(reviews)
     raw = {r['key']:r for r in rows}
     records, jobs = {}, []
     linked = set()
+    sets = {k:coverage_set(session, report, raw, suspended, k)
+            for k,edit in pending.items() if 'replacements' in edit}
     projected = {r['key']:r for r in checks}
     for check in checks:
         key = check['key']
+        if key in sets:
+            preview, job = sets[key]
+            require(linked.isdisjoint(preview['members']), 'Overlapping replacements')
+            linked.update(preview['members'])
+            record = records[key] = review_set(context, preview, job, pending.pop(key),
+                                                judgments.pop(key,None), profile, jobs, check)
+            if record['stage']=='confirmed':
+                del raw[key]
+            continue
         if suspended and key in suspended and 'replacement' in pending.get(key, {}):
             edit = pending.pop(key)
             replacement = text(edit['replacement'])
@@ -212,7 +358,7 @@ def step(context, rows, decisions, checks, bounds, edits, reviews, profile=None,
     return result, list(raw.values())
 
 
-def run(session, revision, plan, project=None, edits=None, reviews=None, export=False):
+def run(session, revision, plan, project=None, edits=None, reviews=None, export=False, *, coverage=None):
     """The original session is always the authority. Never import a modified worksheet."""
     import program
     require(isinstance(session,dict) and session.get('format')==program.FORMAT
@@ -224,9 +370,12 @@ def run(session, revision, plan, project=None, edits=None, reviews=None, export=
     suspended = {}
     rules,data = program.review_inputs(deepcopy(session), suspended=suspended)
     rows,profiles,notes,decisions = data
+    if coverage is not None:
+        require(edits is None and reviews is None and not export, 'Inspect --coverage alone with the original context')
+        return coverage_set(session,original,{r['key']:r for r in rows},suspended,coverage)[0]
     sheet,rows = step(context,rows,decisions,original['checks'],session.get('depthPlan',{}).get('bounds'),
                       [] if edits is None else deepcopy(edits),[] if reviews is None else deepcopy(reviews),
-                      program.review_profile(deepcopy(project)),session=session,suspended=suspended)
+                      program.review_profile(deepcopy(project)),session=session,suspended=suspended,report=original)
     if not export:
         return sheet
     # Supply the original basis before export builds the observation index.
@@ -234,10 +383,24 @@ def run(session, revision, plan, project=None, edits=None, reviews=None, export=
     for record in sheet['records']:
         if record['stage'] not in ('edit','manual'):
             linked = 'suspended' in record and record['stage'] == 'confirmed'
-            records[record['edit']['replacement'] if linked else record['key']] = record
+            if linked and 'replacements' in record['edit']:
+                # Keep the full decision once in amendments. Carry the relevant
+                # link on each piece of evidence, even after a backlog merge.
+                for link in record['review']['links']:
+                    edit = dict(record['edit'],replacement=link['key'])
+                    review = dict(record['review'],links=[link])
+                    records[link['key']] = dict(record,edit=edit,review=review)
+            else:
+                records[record['edit']['replacement'] if linked else record['key']] = record
     for row in rows:
         if row['key'] in records:
             row['amendment'] = records[row['key']]
+    retired = {r['key'] for r in records.values() if 'suspended' in r and r['stage']=='confirmed'}
+    if retired and session.get('guarantees'):
+        # Keep the old group with the historical record. Only live members
+        # participate in coverage and the owner scope of the revised view.
+        session = dict(session,guarantees=[
+            dict(g,checks=[k for k in g['checks'] if k not in retired]) for g in session['guarantees']])
     result = program.export(session,(rows,profiles,notes,decisions),rules)
     result['amendments'] = {k:v for k,v in sheet.items() if k!='jobs'}
     for row in result['checks']:
@@ -274,9 +437,11 @@ def validate_projection(report):
 def configure(actions):
     from program import Once
     parser=actions.add_parser('revise', description='Review amendments and late obligation coverage. '
-                              'See revise.md for replacement pairs in --edits.')
+                              'Inspect --coverage KEY before preparing --edits. See revise.md.')
     parser.add_argument('--revision',action=Once,required=True)
     parser.add_argument('--expect-map',action=Once,type=Path,required=True)
+    parser.add_argument('--coverage',action=Once,metavar='KEY',
+                        help='Inspect a late hold, all related checks, blockers and the required edit')
     for name in ('project','edits','reviews'):
         parser.add_argument('--'+name,action=Once,type=Path)
     output=parser.add_mutually_exclusive_group()
@@ -291,7 +456,7 @@ def command(args,session,read):
             array(values)
             return values
     result=run(session,args.revision,read(args.expect_map),read(args.project) if args.project else None,
-               load(args.edits),load(args.reviews),args.export or args.html)
+               load(args.edits),load(args.reviews),args.export or args.html,coverage=args.coverage)
     if args.html:
         from audit_view import render
         return render(result)
@@ -304,7 +469,8 @@ def history(row):
         return
     item = row['amendment']
     if isinstance(item,dict) and 'suspended' in item:
-        old, new = item['suspended'], item['edit']['replacement']
+        old = item['suspended']
+        new = item['edit'].get('replacement') or ', '.join(item['edit']['replacements'])
         stage = item['stage']
         require(old['key'] == item['key'] and row.get('key') == (new if stage=='confirmed' else old['key']),
                 'Invalid replacement history')
@@ -313,6 +479,10 @@ def history(row):
             yield 'Исходная проверка в истории', old['reportedStatus'] + ' · ' + old['source']
             if 'independentReview' in old:
                 yield 'Прежняя сверка', old['independentReview']['decision'] + ' · ' + old['independentReview']['source']
+            for link in item['review'].get('links', []):
+                yield 'Охват проверки ' + new, link['coverage'] + ' · ' + link['source']
+                if 'refinement' in link:
+                    yield 'Уточнение аспекта', link['refinement']
             yield 'Охват', item['review']['coverage']
             yield 'Контрпример охвата', item['review']['counterexample']
         if 'review' in item:

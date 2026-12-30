@@ -83,13 +83,19 @@ Send only the new review job and sources to an independent reviewer. Verify the 
 
 Исходный FAIL с `pendingObligations` мог получить вердикт ещё до регистрации обязательства. Этот вердикт остаётся в истории. Сохрани сессию и ответы отдельно. Закончи очередь и повторы недоступных заданий. Используй тот же снимок, карту и проект.
 
+Сначала запроси состав по исходному ключу из `program --export`. В `checks` видны участники, в `blockers` — что мешает сверке. При конфликте проверь `program --conflicts` и разделяй гарантии через `--bind` только по первичным свидетельствам.
+
+```sh
+python3 praxislint.py revise --coverage F4.1 --revision "$REV" --expect-map map.json --project project.json < session.json > scope.json
+```
+
 1. Найди новую проверку с `obligation` и независимым `confirmed`. Если её нет и вывод по этому основанию ещё не вынесен, запроси адресную проверку. В примере F4.1 — старый ключ. Флаг можно повторить для разных ключей. Учти лимит программы. Выполни обычный follow-up по focus и затем [независимую проверку](audit.md) через program. Сохрани последний остановленный снимок как session.json.
 
 ```sh
 python3 praxislint.py program --revisit-obligation F4.1 --revision "$REV" --expect-map map.json --project project.json < stopped.json > next.json
 ```
 
-2. Сверь оба ключа в `program --export`. Для одной однозначной замены запиши в edits.json старый key, новый replacement, ID автора новой проверки и seal последней сессии. Выполни команду `revise --edits` из начала руководства. В старой записи нет нового допуска, даже если тексты совпадают.
+2. Сверь оба ключа в `program --export`. Для сценария, разделённых гарантий или нескольких проверок перейди к разделу «Весь набор» ниже. Для одной однозначной замены без этих связей запиши в edits.json старый key, новый replacement, ID автора новой проверки и seal последней сессии. Выполни команду `revise --edits` из начала руководства. В старой записи нет нового допуска, даже если тексты совпадают.
 
 ```json
 [{"key":"F4.1","replacement":"F12.1","editor":"writer","token":"seal из session.json"}]
@@ -103,6 +109,23 @@ python3 praxislint.py program --revisit-obligation F4.1 --revision "$REV" --expe
 
 4. При несогласии верни `disputed`, при недостатке данных — `unknown` и укажи причину в source. Без независимого ответа оставь задание открытым. Используй `revise --edits … --reviews … --export` и передай один полученный отчёт в Brief, backlog и планирование. Старая запись видна в `amendment.suspended` при подтверждении. Обычный экспорт сессии остаётся прежним. Не переноси старые ref и согласия на новое основание. Проверь остальные блокировки и решение владельца.
 
-Автоматически проверяется только узкий случай «один к одному». Нужно одно явное позднее обязательство на всех тех же путях объекта, то же правило, профиль, аспект, свидетельство и неизменная задача. Расхождения, частичный охват, разные эффекты, привязка к сценарию или группе гарантий требуют отдельного разбора. Оставь удержание целиком. Не подгоняй формулировки под сравнение.
+### Весь набор / Complete set
 
-**English.** Finish the queue and unavailable retries. Use the optional command above only for a missing bound check. Complete the normal follow-up and independent verify jobs. Preserve the latest stopped session. For a single unchanged failure with the same evidence, target, paths, conditions and effect, pair the old key with the newly confirmed replacement in edits.json. Use the new author's ID and session seal. Run revise with --edits. Give only the coverage job and authorized evidence to a separate reviewer who neither authored nor verified the findings nor proposed the pair. Compare original and claim under the full conditions. Check every effect and acceptance case against the obligation and look for a missed case. Use original.key and the job token. Confirm only full coverage with source, coverage rationale and counterexample as above. Otherwise use disputed or unknown with a reason in source. IDs and independence are declarations. Keep ambiguous, partial, scenario-linked or grouped cases on hold. Replay with both arrays and --export. Use that report for the backlog, Brief and roadmap. Check readyForHandoff and owner consent separately.
+При пустом `blockers` возьми объект `edit` из scope.json. Сохрани его в массиве edits.json, заполнив только `editor` и ID участников по ключам в `authors` и `verifiers`. Если прежний вывод был приостановлен до сверки, для него нет проверяющего. Не добавляй его. Сохрани `replacements` целиком в исходном порядке. Получи задание `coverage` командой с `--edits`.
+
+Новый независимый рецензент сверяет `original` со всеми `claims`, условиями, обязательством, источниками, гарантиями и каждым связанным сценарием. Проверь один и тот же объект, правило, пути, причину, последствие и исправление. Сохрани прежнюю приёмку хотя бы в одной проверке и проверь все дополнительные. Для каждой связи объясни охват. Для уточнения аспекта укажи, почему исходное условие сохранилось. При сомнении оставь весь набор открытым по шагу 4.
+
+Для `confirmed` добавь к ответу шага 3 массив `links`. Общий вывод и контрпример должны относиться ко всему набору. Пример значения `links` для записи пакета при сбое хранилища.
+
+```json
+[
+  {"key":"F5.1","originalAspect":"commit","aspect":"commit","relation":"same","decision":"confirmed","source":"sink.py:8","coverage":"Сбой записи возвращается вызывающему до подтверждения пакета"},
+  {"key":"F6.1","originalAspect":"commit","aspect":"commit-retry","relation":"refines","refinement":"Повтор вызывает ту же запись с тем же условием ошибки","decision":"confirmed","source":"sink.py:8","coverage":"Повтор при заполненном хранилище тоже возвращает ошибку"}
+]
+```
+
+Отсутствующий аспект обозначь `null`. По шагу 4 проверь итог. В сценариях `originalRefs` сохраняют старые ключи, `refs` ведут к новым проверкам. Если разные гарантии оставили несколько карточек, для одной работы нужна ещё [независимая сверка объединения](backlog.md) по `mergeToken`. Совпадения текста недостаточно.
+
+**English.** Finish the queue and retries. Inspect the suspended key with `revise --coverage` above. Follow `blockers` and request `program --revisit-obligation` only for a missing finding. Complete follow-up and independent verification. Save the stopped session. For a single unchanged finding without scenario or guarantee links, the pair in step 2 remains valid. Otherwise put the returned `edit` in an array, filling the editor ID and every author and verifier ID. Keep the exact replacement list. Never invent a verifier for an unreviewed original.
+
+Run with `--edits`. Give only the coverage job and authorized sources to a new reviewer independent of all authors, verifiers and the editor. Check the same rule, target, paths, conditions, obligation, evidence, cause, effect and fix. Verify every scenario, guarantee and acceptance case, including the original. Use original.key and the job token. Confirm the entire set with source, coverage and counterexample as in step 3. For plural `claims`, include one confirmed link per claim as above. Copy exact aspects (null if absent). Explain each refinement. Otherwise return disputed or unknown with a reason in source. IDs and independence are declarations. Replay with both arrays and `--export` for Brief, backlog and roadmap. Preserve the original session. Separate guarantees can still require an independent merge review. Check readyForHandoff and owner consent separately.

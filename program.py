@@ -611,12 +611,13 @@ def unresolved(state):
             and i['job']['number'] not in replaced]
 
 
-def late_focus(state, row, replacement=None):
+def late_focus(state, row, replacement=None, *, linked=False):
     """Only an explicit later declaration for this exact subject can support a replacement."""
     pending = row.get('pendingObligations', [])
-    require(row.get('reportedAction') and row.get('reportedStatus') == 'FAIL' and pending
-            and 'flow' not in row and not any(row['key'] in g['checks'] for g in state.get('guarantees', [])),
-            'Expected a suspended failure without scenario or guarantee links')
+    require(row.get('reportedAction') and row.get('reportedStatus') == 'FAIL' and pending,
+            'Expected a suspended failure with a late obligation')
+    require(linked or ('flow' not in row and not any(row['key'] in g['checks'] for g in state.get('guarantees', []))),
+            'Inspect scenario and guarantee links with revise --coverage '+row['key'])
     promise = {k:pending[0][k] for k in ('id', 'source', 'promise')}
     paths = row['paths'] or [None]
     require(pending == [dict(promise, path=p) for p in paths],
@@ -645,6 +646,13 @@ def late_focus(state, row, replacement=None):
     return dict(focus, obligation=promise), inputs[start]
 
 
+def bound_findings(rows, focus):
+    """Use the same pre-projection evidence for recovery and its preview."""
+    return [r['key'] for r in rows if r['status'] in ('PASS','FAIL','N/A')
+            and r.get('aspect') == focus.get('aspect')
+            and all(r.get(k) == v for k,v in focus.items())]
+
+
 def revisit_obligations(state, rows, keys):
     require(state['status']=='stopped' and not state['jobs'] and not state.get('deferred')
             and not unresolved(state), 'Finish the queue and retry unavailable assignments first')
@@ -652,13 +660,16 @@ def revisit_obligations(state, rows, keys):
     require(strings(keys) and set(keys) <= by_key.keys(), 'Select suspended observation keys')
     paths = audit.mapped_paths(state['plan'])
     for key in keys:
-        focus, inputs = late_focus(state, by_key[key])
-        require(not any(r['status'] in ('PASS','FAIL','N/A')
-                        and r.get('aspect') == focus.get('aspect')
-                        and all(r.get(k) == v for k,v in focus.items()) for r in rows),
-                'Bound check already exists. Inspect its verdict and use revise for coverage')
+        focus, inputs = late_focus(state, by_key[key], linked=True)
+        require(not bound_findings(rows, focus),
+                'Bound check already exists. Inspect remaining holds with revise --coverage '+key)
         group = [paths[p] for p in focus['paths']]
         role = 'trace' if group else 'practice'
+        if 'flow' in by_key[key]:
+            focus['flow'] = next(f for f in state['flows']['flows'] if f['id']==by_key[key]['flow'])
+        for g in state.get('guarantees', []):
+            if key in g['checks']:
+                focus['guarantee'] = {k:v for k,v in g.items() if k!='checks'}
         context = {(p, focus['scope'], focus['target']):inputs for p in focus['paths'] or [None]}
         state['queue'].append(focused(role, group or [audit.prefix(focus['id'])], [focus], context))
     state['phase'] = 'recovery'

@@ -455,10 +455,10 @@ def render(report):
         parts.append('<p>Уточните основания до постановки задач.</p>')
         if report.get('causeIndex') and any(r.get('reportedAction') and r.get('reportedStatus')=='FAIL'
                                             for r in questions):
-            parts.append('<p>Позднее обязательство. После остановки программы проверьте, есть ли новый вывод '
-                         'по всему исходному объёму. Если его нет, запросите <code>program --revisit-obligation KEY</code> '
-                         'по ключу исходной проверки. После независимого вердикта отдельно сверьте охват пары '
-                         'через <code>revise --edits</code> и <code>--reviews</code>. При сомнении сохраните вопрос.</p>')
+            parts.append('<p>Позднее обязательство. По исходному ключу проверьте весь состав и препятствия '
+                         'через <code>revise --coverage KEY</code>. Если новой проверки нет, после остановки '
+                         'можно запросить <code>program --revisit-obligation KEY</code>. После проверки выводов '
+                         'нужна отдельная независимая сверка каждой связи и всего объёма.</p>')
         by_area=defaultdict(list)
         for row in questions:
             by_area[row['id'].split('-')[0]].append(row)

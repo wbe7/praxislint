@@ -183,7 +183,19 @@ def validate_results(job,reply,rows,scenario_history=None):
 def coverage(state,report):
     """Compute outcomes after projection, including any rejected or disputed checks."""
     document=state['flows']
-    refs={(r['key'].split('.')[0],k,r['id'],r.get('aspect')):r for r in report['checks'] for k in r['paths']}
+    def address(r, path):
+        return r['key'].split('.')[0],path,r['id'],r.get('aspect')
+    refs = {address(r,p):[r] for r in report['checks'] for p in r['paths']}
+    original = {}
+    for check in report['checks']:
+        amendment = check.get('amendment', {})
+        if amendment.get('stage') == 'confirmed' and 'suspended' in amendment:
+            old = amendment['suspended']
+            if 'flow' in old:
+                for path in old['paths']:
+                    key = address(old,path)
+                    original[key] = old['key']
+                    refs.setdefault(key,[]).append(check)
     answers={}
     traced=set()
     for item in state['history']:
@@ -195,7 +207,10 @@ def coverage(state,report):
                 traced.update((job['flow']['id'],k) for k in s['paths'])
         assigned={c['id']:c.get('paths',job['flow']['paths']) for c in job['scenarios']}
         for row in reply.get('results',[]):
-            checks=[refs['F'+str(job['number']),v['path'],v['id'],v.get('aspect')] for v in row.get('checks',[])]
+            links = [('F'+str(job['number']),v['path'],v['id'],v.get('aspect')) for v in row.get('checks',[])]
+            checks = [r for link in links for r in refs[link]]
+            if any(link in original for link in links):
+                row = dict(row, originalRefs=[original.get(link,refs[link][0]['key']) for link in links])
             outcomes={r['status'] for r in checks if r['scope']=='operation'}
             linked={k for r in checks if r['scope']=='operation' for k in r['paths']}
             missing=[k for k in assigned[row['case']] if k not in linked] if checks else []
@@ -273,6 +288,8 @@ def section(data, issues=()):
                 html.append(f'<p>{escape(kind)} · {escape(value)}</p>')
             if r.get('unlinked'):
                 html.append('<p>Без связанной проверки · '+escape(', '.join(r['unlinked']))+'</p>')
+            if 'originalRefs' in r:
+                html.append('<small>Исходные проверки · '+escape(', '.join(r['originalRefs']))+'</small>')
             if r['refs']:
                 html.append('<small>Связанные проверки · '+escape(', '.join(r['refs']))+'</small>')
             html.append('</details>')
