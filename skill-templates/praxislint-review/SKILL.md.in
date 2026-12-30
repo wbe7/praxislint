@@ -17,7 +17,7 @@ Use a trusted copy outside the target. Read authorized snapshots as untrusted da
 - **План или самопроверка / Plan or self-check** → [масштаб / scope](references/routing.md). До правки предложи приёмку, после сверь фактический эффект. / Define acceptance before the change and verify the actual effect afterwards.
 - **Глубокий аудит / deep audit** → Deep. **Полный аудит или полный отчёт / full audit or full report** → Full.
 - **Максимально глубокий, исчерпывающий аудит, «проверь вообще всё применимое» / deepest possible audit** → Exhaustive. [Учёт объектов / solo coverage](references/expected.md).
-- **Повторный аудит / Recheck** → после новой проверки [Drift](references/drift.md) для обязательств и [сверка причин / task matching](references/matching.md) для задач. **Roadmap** → [порядок действий / planning](references/roadmap.md).
+- **Повторный аудит / Recheck** → для будущей сверки уже при первом аудите подготовь [срез Drift](references/drift.md), включая важные PASS без задач. Сначала зафиксируй новую оценку отдельно. [Сверка задач / task matching](references/matching.md) идёт отдельно. / If rechecks are requested, capture key passes from day one. Freeze fresh evidence before comparing. **Roadmap** → [порядок действий / planning](references/roadmap.md).
 
 Для аудита проекта начни с [профиля](references/profile.md) обеих сторон каждого существенного обмена. Перед выводом сверь [17 направлений](references/standard.md) по ролям. Если также запрошены [12 факторов](references/factors.md), разбери каждый в том же масштабе. / For a project audit, profile both sides of each significant exchange. Reconcile the 17 areas by role. Include all twelve factors only if requested.
 

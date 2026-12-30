@@ -15,7 +15,7 @@ Give the reviewer the approved snapshot and full commit ID, readable paths, comp
 | [Full](program.md) | “Give a full audit by practice group and entry point, including cross-checks and unresolved questions.” |
 | [Exhaustive](expected.md) | “Cover the agreed map, revisit missing inputs and track every remaining check. Pause at the authorized limit.” Approve the map before starting. |
 | [Plan](roadmap.md) | “Order reviewed tasks by impact, effort and dependencies. What should wait and what would change that decision?” |
-| [Recheck](matching.md) and [Drift](drift.md) | “Freeze current findings first. Test each old acceptance criterion and its control case. Compare commitments, including prior passes. Separate regressions from lost evidence.” |
+| [Recheck](matching.md) and [Drift](drift.md) | “At the first review, give me a reusable Drift sample including key passes. For the next review, freeze current findings first. Test each old acceptance criterion and its control case. Compare commitments, including prior passes. Separate regressions from lost evidence.” |
 
 **Project instructions.** Ask “Use $praxislint-init to preview the smallest change to AGENTS.md that checks behavior and user guidance before handoff. Show conflicts. Make no edits.” Keep original bytes, review nested rules and approve changes separately. If applied, repeat the preview and expect an empty diff.
 
@@ -61,7 +61,7 @@ Give the reviewer the approved snapshot and full commit ID, readable paths, comp
 | [Full](program.md) | «Подготовь полный отчёт по группам практик и входам, включая сверку и нерешённые вопросы». |
 | [Exhaustive](expected.md) | «Проведи максимально глубокий аудит согласованной карты. Вернись к пропущенным входам и учти каждую оставшуюся проверку. При достижении лимита сохрани очередь». |
 | [Roadmap](roadmap.md) | «Расставь проверенные задачи по риску, стоимости и зависимостям. Что отложить и при каких условиях пересмотреть?» |
-| [Повторная проверка](matching.md) и [Drift](drift.md) | «Сначала зафиксируй новые выводы. Сверь исправления с критериями приёмки и соседним штатным случаем. Сравни прежние обязательства, включая выполненные. Отдели регрессии от пропавших данных». |
+| [Повторная проверка](matching.md) и [Drift](drift.md) | «При первом аудите подготовь выборку для Drift с важными PASS. При повторном сначала зафиксируй новые выводы. Сверь исправления с критериями приёмки и соседним штатным случаем. Сравни прежние обязательства, включая выполненные. Отдели регрессии от пропавших данных». |
 
 **Внедрение в AGENTS.md.** «Используй $praxislint-init. Покажи минимальный diff для проверки эффекта и документации перед сдачей. Объясни конфликты. Файлы не меняй». Сохраните исходные байты, сверьте вложенные правила и отдельно согласуйте применение. После изменения повторный просмотр должен вернуть пустой diff.
 

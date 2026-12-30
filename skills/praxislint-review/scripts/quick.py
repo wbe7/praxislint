@@ -53,21 +53,28 @@ def _paths(repo, base, revision):
     return dict(changes=changes, filtered=filtered, omitted=omitted, sameContent=pairs)
 
 
-def prepare(repo, revision, base=None):
+def verify_revisions(repo, revision, base=None):
+    """Check the local endpoints and their order without reading a diff."""
     if not repo or discovery.git(repo, 'rev-parse', '--is-inside-work-tree', '--show-prefix') != b'true\n\n':
         raise ValueError('Expected the authorized repository root')
     algorithm = discovery.git(repo, 'rev-parse', '--show-object-format').strip()
     size = {b'sha1': 40, b'sha256': 64}.get(algorithm)
     _commit(repo, revision, size)
-    result = dict(format='praxislint-quick-1', base=base, revision=revision,
-                  comparison='missing-base', paths=None)
     if base is None:
-        return result
+        return
     _commit(repo, base, size)
     try:
         discovery.git(repo, 'merge-base', '--is-ancestor', base, revision)
     except ValueError as exc:
-        raise ValueError('Cannot confirm ancestry. Supply the agreed PR start commit or omit --base') from exc
+        raise ValueError('Cannot confirm ancestry. Check the revision order and available local history') from exc
+
+
+def prepare(repo, revision, base=None):
+    verify_revisions(repo, revision, base)
+    result = dict(format='praxislint-quick-1', base=base, revision=revision,
+                  comparison='missing-base', paths=None)
+    if base is None:
+        return result
     paths = _paths(repo, base, revision)
     partial = paths['filtered'] or paths['omitted']
     return dict(result, comparison='partial' if partial else 'compared', paths=paths)

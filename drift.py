@@ -23,6 +23,8 @@ def configure(actions):
     from program import Once
     parser = actions.add_parser('drift', help='Compare commitments across audit exports')
     parser.add_argument('--project', type=Path, required=True, action=Once)
+    parser.add_argument('--repo', action=Once,
+                        help='Verify explicit project IDs and commit ancestry in this authorized local Git root')
     parser.add_argument('--previous', type=Path, action=Once,
                         help='Previous drift output or previous audit export')
 
@@ -33,7 +35,21 @@ def command(args):
     if args.previous:
         previous = pl.strict_json(args.previous.read_text(encoding='utf8'))
         require(isinstance(previous, dict), 'Expected previous drift snapshot or report')
-    return build(pl.strict_json(sys.stdin.read()), project, previous)
+    report = pl.strict_json(sys.stdin.read())
+    result = build(report, project, previous)
+    if args.repo is not None:
+        from quick import verify_revisions
+        require(report.get('projectId') and (previous is None or previous.get('projectId')),
+                'Git comparison requires an explicit projectId on both snapshots')
+        base = result['previousRevision']
+        verify_revisions(args.repo, result['revision'], base)
+        # A gap can carry a reference older than the previous export. Check
+        # those endpoints too, even for a sealed chain made without --repo.
+        if base:
+            references = {item['before']['revision'] for item in result['items'] if item['before']}
+            for revision in sorted(references - {base}):
+                verify_revisions(args.repo, base, revision)
+    return result
 
 
 def identity(project_id, subject):
