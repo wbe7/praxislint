@@ -1,4 +1,10 @@
-# PraxisLint v0.9.6
+# PraxisLint 0.9.7 · local build
+
+- В источниках Brief видны операция, роль, основание, результат и окно событий. Отчёт отделяет уровень каталога от локального обязательства и возможного уровня. В покрытии можно найти входы без попытки проверки.
+- [Профиль](docs/profile.md) и [маршрут аудита](docs/advanced.md) помогают сверить обе стороны договора, момент принятия действия и границы истории. Состав и условия каталога прежние.
+- Brief connects evidence to the reviewed role and operation. Read catalog and local levels separately. Check the event window and unfinished paths before drawing conclusions. The ZIP manager recognizes the exact local 0.9.6 pair for migration and rollback.
+
+# PraxisLint 0.9.6 · local build
 
 - [Сводка](docs/review-status.md) разделяет наблюдения, предложения, ключи с допуском, удержания и решения владельца. Для удержания видны связанные вопросы и адресная проверка. Отдельно показаны споры об этапах пути и неполные результаты.
 - Перед [планированием](docs/roadmap.md) сверьте общую причину и все критерии приёмки. Поиск и независимая сверка разделены. Добавлены подсказки о пропущенных границах операций, привязке к источнику и продолжении работы. [Brief](docs/brief.md) и [Quick](docs/quick.md) содержат короткие примеры.

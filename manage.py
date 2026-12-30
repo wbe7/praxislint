@@ -54,16 +54,22 @@ V095 = ('4d991623b3af75d99a3be8a7eee51ddfb9bc6702ad5e3874334ab8bcbfa09b8a',
 V095_MARK = b'PraxisLint 0.9.5\n'
 V095_ZIP = '3ecbbbbbfac6f97a9c11807b5ada075cbfc958f6dc6371c942d84258ae9f2bad'
 
+# Exact local predecessor. The receipt alone is insufficient.
+V096 = ('2993ceb45403bd42995cd8043da3ccc38574343fe11fa89a8336766a7f6c743d',
+        'd8c15b943a9ae820f220157d6f573a92baa378b239f00f6f7b0555f4b49da05c')
+V096_MARK = b'PraxisLint 0.9.6\n'
+V096_ZIP = '44177fb2e0b953af3c8dd77880a7a86d2c52a7bcf915f9d87b0bdbaf0ce58bde'
+
 
 def rollback_items(path):
     check_type(path, False)
     data = path.read_bytes()
     versions = {V092_ZIP: (V092, V092_MARK), V093_ZIP: (V093, V093_MARK),
                 V094_ZIP: (V094, V094_MARK),
-                V095_ZIP: (V095, V095_MARK)}
+                V095_ZIP: (V095, V095_MARK), V096_ZIP: (V096, V096_MARK)}
     sha = hashlib.sha256(data).hexdigest()
     if sha not in versions:
-        raise ValueError('Expected the exact v0.9.2, v0.9.3, v0.9.4 or v0.9.5 praxislint-skills.zip. Check its SHA-256.')
+        raise ValueError('Expected the exact v0.9.2, v0.9.3, v0.9.4, v0.9.5 or local 0.9.6 praxislint-skills.zip. Check its SHA-256.')
     with ZipFile(BytesIO(data)) as archive:
         return {k: archive.read(k) for k in archive.namelist()}, *versions[sha]
 
@@ -239,14 +245,15 @@ def manage(root, action, items, preview, rollback_zip=None):
             return
         if action != 'install':
             raise ValueError('No skills here. Run install with the same --agent or --dir.')
-    elif ((current == V095 and marker in (None, V095_MARK))
+    elif ((current == V096 and marker in (None, V096_MARK))
+          or (current == V095 and marker in (None, V095_MARK))
           or (current == V094 and marker in (None, V094_MARK))
           or (current == V093 and marker in (None, V093_MARK))
           or (current == V092 and marker in (None, V092_MARK))
           or (current == PREVIOUS and marker in (None, PREVIOUS_MARK))
           or (current == LEGACY and marker is None)):
         kind = 'managed' if marker else 'manual'
-        version = {V095: '0.9.5', V094: '0.9.4', V093: '0.9.3',
+        version = {V096: '0.9.6', V095: '0.9.5', V094: '0.9.4', V093: '0.9.3',
                    V092: '0.9.2', PREVIOUS: '0.9.1', LEGACY: '0.9.0'}[current]
         print(f'Verified {kind} installation {version}. Keep the old kit for pending sessions.')
         if action != 'update':
@@ -294,14 +301,14 @@ def manage(root, action, items, preview, rollback_zip=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['install', 'doctor', 'update', 'uninstall', 'rollback'])
-    parser.add_argument('--skills-zip', type=Path, help='Rollback only: official v0.9.2, v0.9.3, v0.9.4 or v0.9.5 skills ZIP')
+    parser.add_argument('--skills-zip', type=Path, help='Rollback only: verified v0.9.2, v0.9.3, v0.9.4, v0.9.5 or local 0.9.6 skills ZIP')
     target = parser.add_mutually_exclusive_group()
     target.add_argument('--agent', choices=AGENTS, default='codex', help='Default: codex')
     target.add_argument('--dir', type=Path, help='Custom parent directory for both skills')
     parser.add_argument('--dry-run', action='store_true', help='Preview without writing')
     args = parser.parse_args()
     if (args.action == 'rollback') != (args.skills_zip is not None):
-        parser.error('Use rollback with --skills-zip PATH to the v0.9.2, v0.9.3, v0.9.4 or v0.9.5 skills ZIP.')
+        parser.error('Use rollback with --skills-zip PATH to the v0.9.2, v0.9.3, v0.9.4, v0.9.5 or local 0.9.6 skills ZIP.')
     root = (args.dir or Path.home() / AGENTS[args.agent] / 'skills').expanduser().absolute()
     print(f'PraxisLint {PRODUCT_VERSION} · Catalog {VERSION} · Python {sys.version.split()[0]}')
     print('Skills directory:', root)

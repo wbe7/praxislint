@@ -2,7 +2,7 @@
 
 **Линтер инженерных практик**  ·  [English](README.md)
 
-[![Релиз](https://img.shields.io/badge/release-v0.9.6-08796d)](https://github.com/wbe7/praxislint/releases/tag/v0.9.6)
+[![Релиз](https://img.shields.io/github/v/release/wbe7/praxislint)](https://github.com/wbe7/praxislint/releases)
 [![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.14-285778)](docs/agents.md)
 [![Лицензия](https://img.shields.io/badge/license-Apache--2.0-505969)](LICENSE)
 [![Совместимость](https://github.com/wbe7/praxislint/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/wbe7/praxislint/actions/workflows/compatibility.yml)
@@ -11,9 +11,9 @@
 
 PraxisLint помогает инженеру или AI-агенту проследить операцию через несколько компонентов, выбрать применимые практики и составить план улучшений. На следующей ревизии можно проверить исправления и заметить регрессии.
 
-**[Открыть пример аудита](examples/orders/report.ru.md)** · [Скачать v0.9.6](https://github.com/wbe7/praxislint/releases/tag/v0.9.6) · [Установка](docs/start.md)
+**[Открыть пример аудита](examples/orders/report.ru.md)** · [Опубликованные версии](https://github.com/wbe7/praxislint/releases) · [Установка](docs/start.md)
 
-**Новое в 0.9.6** · [Что можно передать на согласование и что ещё проверить](docs/review-status.md).
+**0.9.7 · локальная сборка** · [Применимость, обязательства и история по ролям](docs/profile.md).
 
 ## Быстрый старт
 
