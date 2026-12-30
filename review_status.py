@@ -27,13 +27,14 @@ def coverage_labels(summary, tr):
     if summary['decidedPaths'] is not None:
         yield tr('Пути хотя бы с одним PASS или FAIL','Paths with any PASS or FAIL'), (
             f"{summary['decidedPaths']} / {summary['paths']}")
-    yield tr('Пробелы MUST и SHOULD','MUST and SHOULD gaps'), str(summary['requiredGaps'])
+    yield tr('Пары MUST/SHOULD без PASS или FAIL','MUST/SHOULD pairs without PASS or FAIL'), str(summary['requiredGaps'])
     if summary['unattemptedRequired'] is not None:
-        yield tr('Из них без попытки','Of these, unattempted'), str(summary['unattemptedRequired'])
+        yield tr('Из них без попытки','Of these, unattempted'), (
+            f"{summary['unattemptedRequired']} / {summary['requiredGaps']}")
     if 'objectChecks' in summary:
         for key, ru, en in [('unstarted','Проверки объектов без попытки','Object checks not started'),
                             ('unknownApplicability','Применимость неизвестна','Applicability unknown'),
-                            ('inconclusive','Ответ UNKNOWN или PARTIAL','UNKNOWN or PARTIAL results')]:
+                            ('inconclusive','Ячейки с итогом UNKNOWN или PARTIAL','Cells with UNKNOWN or PARTIAL outcome')]:
             yield tr(ru,en), f"{summary[key]} / {summary['objectChecks']}"
 
 
@@ -206,6 +207,53 @@ def overview(board, tr):
     yield tr('Открытые вопросы','Open questions'), str(len(board['questions']))
 
 
+def decision_summary(data, tr):
+    """Use the final board only. Evidence may cite the same card many times."""
+    report = data['program']
+    counts = [tr('Наблюдения', 'Observations') + ' ' + str(len(report['checks'])),
+              tr('Отдельные предложения', 'Standalone proposals') + ' ' + str(len(data['tasks']))]
+    board = data.get('backlog')
+    if board is not None:
+        items = board['items']
+        ready = sum(item['readyForHandoff'] for item in items)
+        accepted = sum((item['decision'] or {}).get('status') == 'accepted' for item in items)
+        counts.extend([tr('Ключи с допуском', 'Cleared keys') + ' ' + str(ready),
+                       tr('Удержанные ключи', 'Blocked keys') + ' ' + str(len(items)-ready),
+                       tr('Решения о принятии', 'Owner acceptances') + ' ' + str(accepted)])
+    yield tr('Сводка', 'Summary'), ' · '.join(counts)
+    if board is None:
+        return
+    # Show examples in board order. "first" is author prose without a card reference.
+    groups = {True: [], False: []}
+    for item in items:
+        groups[item['readyForHandoff']].append(item)
+    holds = {}
+    for effect in board.get('investigations', []):
+        if 'itemKey' in effect:
+            holds.setdefault(effect['itemKey'], effect)
+    for cleared, cards in groups.items():
+        if not cards:
+            continue
+        title = tr('Допуск', 'Cleared') if cleared else tr('Удержание', 'Hold')
+        for item in cards[:2]:
+            name = item['title']
+            parts = [title, item['lane'], name if len(name)<=120 else name[:119]+'…',
+                     tr('Свидетельств', 'Evidence records') + ' ' + str(len(item['evidence']))]
+            if not cleared:
+                parts.append(next(hold_labels(item['handoffBlockers'], tr),
+                                  tr('Сверьте карточку', 'Review the card')))
+                effect = holds.get(item['key'])
+                if effect and effect.get('firstQuestion') is not None:
+                    q = board['questions'][effect['firstQuestion']]
+                    parts.append(effect['key'] + ' ↔ ' + (q.get('key') or q['id']) + ' · ' + q['source'])
+                elif effect and effect.get('relatedItems'):
+                    parts.append(tr('Сверьте механизм и приёмку всей группы.',
+                                    'Compare the mechanism and acceptance across the group.'))
+            yield item['key'], ' · '.join(parts)
+        if len(cards) > 2:
+            yield title, tr('Ещё ключей в задачах', 'More keys under Tasks') + ' · ' + str(len(cards)-2)
+
+
 def proposal_counts(data, tr):
     yield tr('Предложения из заметок', 'Proposals from notes'), str(len(data['tasks']))
     if 'backlog' in data:
@@ -333,7 +381,7 @@ def traces(effects, board, tr):
                 step = tr(step, 'Compare both effects on one control input. Can one occur without the other?')
             elif item and item.get('reviewRefs') and effect.get('questionLinks') == []:
                 step = tr(step, 'Review the hold on the whole card. No separate question is linked to this evidence.')
-            facts.append((tr('Первый шаг','First step'), step))
+            facts.insert(1, (tr('Первый шаг','First step'), step))
         yield effect, facts, links
 
 
@@ -344,8 +392,11 @@ def investigation_rows(effects, board, tr):
         if 'itemKey' in effect:
             yield tr('Передача приостановлена','Handoff blocked'), ' · '.join(
                 [effect['itemKey'], *hold_labels(effect['blockers'], tr)])
-        yield from facts
-        for link in links:
+        yield facts[0]
+        if links:
+            yield from links[0]
+        yield from facts[1:]
+        for link in links[1:]:
             yield from link
 
 
@@ -388,7 +439,7 @@ def investigation_html(effects, board, tr):
                 if len(peers) > 3:
                     links += ' +' + str(len(peers)-3)
                 body.append('<p>' + tr('Возможная связь, отдельно', 'Possible link, kept separate') + ' · ' + links + '</p>')
-        body.append(fields(facts))
+        body.append(fields(facts[:1]))
         if questions:
             body.append(fields(questions[0]))
             if len(questions) > 1:
@@ -396,6 +447,7 @@ def investigation_html(effects, board, tr):
                             f' ({len(questions)-1})</summary>')
                 body.extend('<div>' + fields(q) + '</div>' for q in questions[1:])
                 body.append('</details>')
+        body.append(fields(facts[1:]))
         if 'itemKey' in effect:
             body.append(f'<a href="#card-{n}">' + tr('Карточка и все проверки','Card and all checks') +
                         f' ({len(item["nextChecks"])})</a>')
@@ -403,7 +455,51 @@ def investigation_html(effects, board, tr):
     return ''.join(body) + '</section>'
 
 
-def progress_lines(report, tr):
+def remaining_lines(report, tr):
+    """Separate disagreement about a path stage from check and profile conflicts."""
+    unavailable = report.get('unavailable', [])
+    if unavailable:
+        yield tr('Недоступные задания', 'Unavailable jobs'), str(len(unavailable)) + ' · ' + tr(
+            'Устраните причину недоступности до повтора. Для независимой сверки нужны разрешение и другой исполнитель.',
+            'Resolve the access constraint before retrying. Independent review requires permission and another reviewer.')
+    if report.get('missingVerdicts'):
+        yield tr('Утверждения без вердикта', 'Claims awaiting a verdict'), str(len(report['missingVerdicts']))
+    depth = report.get('depthCoverage')
+    if depth:
+        paths = depth['paths']
+        for field, label, hint in (
+            ('conflicts', tr('Спор об этапе пути', 'Disputed path stage'),
+             tr('Повтор не отменяет разногласие. Сверьте обе позиции и условие исключения.',
+                'A retry cannot erase a disagreement. Compare both accounts and the exclusion condition.')),
+            ('missing', tr('Нет свидетельства об этапе', 'Missing stage evidence'),
+             tr('Проверьте этап по исходникам и укажите место или основание исключения.',
+                'Trace the stage in the source and cite the location or the basis for exclusion.'))):
+            pairs = [(key, step) for key, path in paths.items() for step in path[field]]
+            if pairs:
+                key, step = pairs[0]
+                observations = paths[key]['observations'].get(step, [])
+                refs = [tr('Задание ', 'Job ') + str(o['job']) + ' ' + o.get('at', '') for o in observations[:3]]
+                yield label + ' · ' + str(len(pairs)), ' · '.join([
+                    key, step, *refs, hint, 'depthCoverage.paths → observations'])
+    # A decided rule can still have a partial observation in the very same cell.
+    if 'expected' in report:
+        rows = {row['key']:row for row in report['checks']}
+        for obj in report['expected']['objects']:
+            for cell in obj['checks'].values():
+                refs = [rows[k] for k in cell.get('refs', []) if k in rows]
+                if not any(r['status'] in ('PASS', 'FAIL') for r in refs):
+                    continue
+                other = next((r for r in refs if r['status'] in ('UNKNOWN', 'PARTIAL')), None)
+                if other:
+                    yield tr('Смешанные результаты', 'Mixed results'), ' · '.join([
+                        other['id'], ', '.join(r['key'] + ' ' + r['status'] for r in refs),
+                        other['source'], other.get('nextCheck', ''), tr(
+                            'Неполное наблюдение может не входить в gaps.',
+                            'A partial observation may fall outside gaps.')])
+                    return
+
+
+def progress_lines(report, tr, causes=()):
     """A report is a snapshot. Only the original session can issue or accept work."""
     info, progress = report['continuation'], report['nextReview']
     require(isinstance(info, dict) and isinstance(progress, dict), 'Invalid program progress')
@@ -441,6 +537,7 @@ def progress_lines(report, tr):
     if report['queued']:
         state.append(tr('В очереди', 'Queued') + ' · ' + str(report['queued']))
     yield tr('Ход программы','Program progress'), ' · '.join(state)
+    yield from remaining_lines(report, tr)
     if info.get('passLimit') is not None:
         yield tr('Дополнительные проходы','Recovery passes'), f"{info['passes']} / {info['passLimit']}"
     if 'mapBudget' in info['missingPrerequisites']:
@@ -458,14 +555,20 @@ def progress_lines(report, tr):
 
     checks = {row['key']:row for row in report['checks']}
     pending = array(progress.get('priorityChecks'))
+    proposals = {c['key']:c['proposal'] for c in causes if c.get('proposal')}
+    # Only an explicit T → F reference can bring a later check into the short view.
+    selected = [c for c in pending if c['key'] in proposals][:3]
+    selected.extend([c for c in pending if c['key'] not in proposals][:3-len(selected)])
     shown = set()
-    for choice in pending[:3]:
+    for choice in selected:
         row = checks[choice['check']]
         labels = [choice['priority'], choice['key']]
+        if choice['key'] in proposals:
+            labels[1] = proposals[choice['key']] + ' → ' + choice['key']
         if choice['proposed']:
             labels.append(tr('заявленный приоритет','proposed priority'))
         if choice['key'] != choice['check']:
-            labels.append(tr('удерживает','held by') + ' ' + choice['check'])
+            labels.append(tr('зависит от','held by') + ' ' + choice['check'])
         labels.extend([row['id'],row['target'],row['source']])
         claim = report['causeIndex'].get(choice['check'])
         if claim:
@@ -497,12 +600,14 @@ def progress_lines(report, tr):
         else:
             labels.append(tr('Сверка ещё не выдана. Не пропускайте очередь.',
                              'Review not issued yet. Preserve the queue.'))
-        yield tr('Важная сверка','Priority review'), ' · '.join(labels)
+        title = (tr('Сверка предложения', 'Proposal review') if choice['key'] in proposals else
+                 tr('Очередь важных сверок', 'Priority review queue'))
+        yield title, ' · '.join(labels)
     if len(pending)>3:
         yield tr('Другие сверки','More checks'), f'{len(pending)-3} · nextReview.priorityChecks'
     uncertain = sum(row['status'] in ('UNKNOWN','PARTIAL') for row in report['checks'])
     if uncertain:
-        yield tr('UNKNOWN или PARTIAL','UNKNOWN or PARTIAL'), str(uncertain) + ' · ' + tr(
+        yield tr('Наблюдения UNKNOWN или PARTIAL','UNKNOWN or PARTIAL observations'), str(uncertain) + ' · ' + tr(
             'Ответы могут пересекаться с ожидающими сверки. Повтор требует основания.',
             'These can overlap pending reviews. A repeat needs a reason.')
     paths = array(progress.get('criticalPaths'))

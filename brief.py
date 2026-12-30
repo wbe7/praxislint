@@ -348,10 +348,19 @@ def sections(data):
     if 'sampleWarning' in data:
         summary.append((label('Внимание', 'Warning'), data['sampleWarning']))
     if report:
-        summary.extend((k, compact(report[k])) for k in ('blockers', 'limitedEvidence') if report.get(k))
+        summary.extend(review_status.decision_summary(data, label))
     yield 'TLDR', summary
-    if report and 'nextReview' in report:
-        yield label('Продолжение','Continuation'), list(review_status.progress_lines(report, label))
+    if report:
+        if 'nextReview' in report:
+            yield label('Продолжение','Continuation'), list(review_status.progress_lines(report, label, data['causes']))
+        else:
+            remaining = list(review_status.remaining_lines(report, label))
+            if remaining:
+                yield label('Продолжение','Continuation'), remaining
+        if data['investigations']:
+            source = data.get('backlog', {'questions':report['checks']})
+            yield label('Расследовать до передачи','Investigate before handoff'), list(
+                review_status.investigation_rows(data['investigations'], source, label))
     yield label('Границы проверки', 'Scope'), [
         (label('Ревизия', 'Revision'), data['revision']),
         (label('Объект и цель', 'Purpose and scope'), data['scope']),
@@ -446,6 +455,7 @@ def sections(data):
     if report:
         coverage = [(k, compact(report[k])) for k in (
             'mode', 'projectId', 'paths', 'started', 'queued', 'waiting', 'byKind',
+            'blockers', 'limitedEvidence', 'conflicts',
             'untouched', 'unconfirmed', 'criticalRemaining', 'missingVerdicts',
             'unavailable', 'excluded') if k in report]
         coverage[:0] = review_status.coverage_labels(data['coverageSummary'], label)
@@ -453,10 +463,6 @@ def sections(data):
         if data['entryConflicts']:
             yield label('Неоднозначные входы','Ambiguous entries'), listing(
                 list(review_status.conflict_lines(data['entryConflicts'], label)))
-        if data['investigations']:
-            source = data.get('backlog', {'questions':report['checks']})
-            yield label('Расследовать до передачи','Investigate before handoff'), list(
-                review_status.investigation_rows(data['investigations'], source, label))
         if 'expected' in report:
             coverage.extend(('expected.' + k, compact(report['expected'][k]))
                             for k in ('counts', 'open'))

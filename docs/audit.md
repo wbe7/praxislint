@@ -54,14 +54,16 @@
 
 ## Сверка verify
 
-Для каждого claims перепроверь применимость, ссылки, причинную связь, стоимость и приёмку. Ищи эквивалент, контрпример, ненужное усложнение и необоснованное обобщение. Даже верное по существу замечание оспаривай при избыточном решении. Не добавляй новых находок. Возвращай на каждый key ровно один вердикт confirmed, disputed или unknown с собственным основанием. Форма ответа
+В отличие от слепого поиска здесь нужен целый разрешённый пакет `verify`. Сверяй утверждения, основания, предложенные изменения и приёмку. Не передавай эталон, желаемый вердикт или лишнюю историю. Если участвовал в подготовке хотя бы одного утверждения, верни задание координатору для независимой сверки.
+
+Для каждого элемента `claims` перепроверь применимость, ссылки, причинную связь, стоимость и приёмку. Ищи эквивалент, контрпример, ненужное усложнение и необоснованное обобщение. Даже верное по существу замечание оспаривай при избыточном решении. Не добавляй новых находок. Возвращай на каждый key ровно один вердикт confirmed, disputed или unknown с собственным основанием. Форма ответа
 
 ```json
 {"token":"...","verdicts":[{"key":"F1.1","decision":"unknown","source":"Укажи свидетельство и конкретную границу проверки"}]}
 ```
 
 
-**Verify in English.** Read the permitted evidence independently and try to disprove each claim. Check applicability, impact, scope, priority and acceptance. Use the actual token and one verdict per key as shown above. Use confirmed for supported claims, disputed for disagreements, unknown for insufficient evidence. Give your own specific source or limit. For challenge=true and a non-unknown decision include counterexample and all five quality flags as in the challenge example below. Confirm only if all five are true. If no independent reviewer is available, use the unavailable reply in [program](program.md).
+**Verify in English.** Use the complete authorized job with its claims, evidence, proposed fixes and acceptance checks. Exclude answer keys, preferred verdicts and unrelated history. Return the job to the coordinator if you authored any claim. Read the permitted evidence independently and try to disprove each claim. Check applicability, impact, scope, priority and acceptance. Use the actual token and one verdict per key as shown above. Use confirmed for supported claims, disputed for disagreements, unknown for insufficient evidence. Give your own specific source or limit. For challenge=true and a non-unknown decision include counterexample and all five quality flags as in the challenge example below. Confirm only if all five are true. If permission or an independent reviewer is missing, use the unavailable reply in [program](program.md).
 
 ### Challenge · все режимы / All modes
 

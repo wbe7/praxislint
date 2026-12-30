@@ -29,6 +29,8 @@ English below · [Программа](program.md) · [Бэклог](backlog.md) 
 
 В `coverageSummary` отдельно показаны пробелы MUST/SHOULD без PASS или FAIL, пути с попыткой и пути с решением хотя бы по одному правилу. При наличии матрицы Exhaustive видны пропущенные проверки объектов (`unstarted`), неизвестная применимость (`unknownApplicability`) и неполные ответы (`inconclusive`). Применимость неизвестна и у части неначатых проверок. Эти числа пересекаются. Один ответ на пути не доказывает полного покрытия операции.
 
+Число пар «объект и правило» без PASS или FAIL (`gaps`) может отличаться от числа наблюдений в `checks`. Если одно наблюдение PASS, а второе PARTIAL, пара может не попасть в gaps. Смотрите итог ячейки в `expected`, её `refs` и следующий шаг неполной проверки. Споры о проверках и применимости (`conflicts`) и споры об этапах пути (`depthCoverage.paths`) учитываются отдельно. При споре сравните обе позиции. Повтор не стирает прошлое свидетельство.
+
 ## Локальный комплект
 
 Проверьте SHA-256 по `SHA256SUMS` и распакуйте `praxislint.zip` отдельно. Из каталога `praxislint` выполните `python3 -B praxislint.py check`. Для пробы без замены установленных навыков используйте новый каталог вне путей поиска агента и повторяйте тот же `--dir` с каждой командой.
@@ -39,13 +41,13 @@ python3 -B praxislint.py doctor --dir ../trial-skills
 python3 -B praxislint.py uninstall --dir ../trial-skills
 ```
 
-Оставьте исходный комплект для незавершённых сеансов. 0.9.5 читает карты 0.9.4. Для новых карт с `routeScope` используйте 0.9.5, старый валидатор отклонит дополнительное поле. Не редактируйте инвентарь или его контрольную сумму вручную.
+Оставьте исходный комплект для незавершённых сеансов. 0.9.5 читает карты 0.9.4. Для новых карт с `routeScope` используйте 0.9.5 или новее, старый валидатор отклонит дополнительное поле. Не редактируйте инвентарь или его контрольную сумму вручную.
 
 ## English
 
 Start with `program --preview`. A Go route marked `relative-prefix-unverified` is a group-local hint. Verify the mount in source. Compare each `entryConflicts` group against the active and excluded registrations. Moving a line cannot establish identity. Keep ambiguity open, review a separate map for genuinely distinct operations and recheck continuity without inheriting approval.
 
-Read `coverageSummary` separately for required gaps, path progress and Exhaustive object checks. Unknown applicability overlaps with unstarted checks. One attempted check does not complete a path.
+Read `coverageSummary` separately for required gaps, path progress and Exhaustive object checks. Unknown applicability overlaps with unstarted checks. One attempted check does not complete a path. A PASS and a PARTIAL on the same object and rule can leave the pair outside `gaps`. Read the cell outcome, its `refs` and the partial observation’s next check. Compare both accounts of disputed path stages under `depthCoverage.paths`. They are separate from check and applicability `conflicts`. Retrying preserves earlier evidence.
 
 Open **Investigate** in the backlog or linked brief. Blocked, independently reviewed risks and defects appear alongside open questions. Read the consequence, hold and first check. Follow the card link for all remaining checks. `itemKey` identifies the card, `evidence` points to its evidence rows and `firstQuestion` indexes the related question when present. Indices start at zero. A possible link is a review lead. Distinct cards stay separate. Note proposals can overlap with backlog cards, so source counts are separate.
 
@@ -53,4 +55,4 @@ Test the reported effect against a control first. Then compare the two sources o
 
 In the backlog, use both `readyForHandoff` and the current owner decision. Only accepted and cleared tasks can proceed within the authorized scope. Follow `nextChecks` on blocked cards. Investigations retain reported effects without releasing a fix. Check the relationship for `investigate`, gather evidence for `evidence` and unresolved questions. Recheck independently and rebuild the backlog.
 
-For a local trial, verify the ZIP against SHA256SUMS, extract separately and run the commands above from the kit directory. Keep the original kit for work in progress. Version 0.9.5 reads 0.9.4 maps. New maps with `routeScope` require 0.9.5.
+For a local trial, verify the ZIP against SHA256SUMS, extract separately and run the commands above from the kit directory. Keep the original kit for work in progress. Version 0.9.5 reads 0.9.4 maps. New maps with `routeScope` require 0.9.5 or later.

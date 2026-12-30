@@ -48,6 +48,8 @@ def markdown(data, sections, appendices):
             if title == tr('Направления в выборке', 'Sample by area'):
                 key = names[key] + ' · ' + key
             label = '**' + md(key) + '** · ' if key else ''
+            if title == 'TLDR' and re.fullmatch('B-[0-9a-f]{24}', key):
+                label = f'[{key}](#{key.lower()}) · '
             lines.append('- ' + label + (backlog.literal(value) if key in code else md(value)))
         lines.append('')
     for name, raw in appendices:
@@ -78,7 +80,7 @@ def choices(name, options):
                    for i, (key, value) in enumerate(options))
 
 
-def intro(data, tr):
+def intro(data, tr, sections):
     status = data['completion']
     state = {'SAMPLE': tr('Выборка без подтверждённого покрытия программы', 'Sample without verified program coverage'),
              'PAUSED': tr('Программа приостановлена', 'Program paused'),
@@ -87,8 +89,17 @@ def intro(data, tr):
              'COMPLETE': tr('Программа выполнена', 'Program complete')}[status]
     # Split only for typography. No textual cues are interpreted as verdicts.
     target, label = 'tasks', tr('Перейти к задачам','View tasks')
-    if data.get('investigations') and not (data['tasks'] or data.get('backlog', {}).get('items')):
-        target, label = 'investigations', tr('Что проверить','Review the evidence')
+    decisions = []
+    if 'program' in data:
+        target, label = 'roadmap', tr('К плану автора','View the author’s plan')
+        anchors = {item['key']:i for i,item in enumerate(data.get('backlog',{}).get('items', []))}
+        for key, value in sections['TLDR']:
+            if key in anchors:
+                decisions.append(f'<p><a href="#card-{anchors[key]}">{esc(key)}</a> · {esc(value)}</p>')
+            elif key in (tr('Сводка','Summary'),tr('Допуск','Cleared'),tr('Удержание','Hold')):
+                decisions.append(f'<p>{esc(key)} · {esc(value)}</p>')
+        if data['investigations']:
+            decisions.append('<a href="#investigations">' + tr('Что удерживает передачу','Review holds') + ' ↓</a>')
     lead, sep, rest = data['tldr'].partition('. ')
     finding = esc(lead + sep) + ('<span>' + esc(rest) + '</span>' if rest else '')
     return f"""
@@ -102,6 +113,7 @@ def intro(data, tr):
         <p>{esc(data['first'])}</p>
         <a href="#{target}">{label} <span aria-hidden="true">↓</span></a></aside>
       </div>
+      {('<div class="notice">' + ''.join(decisions) + '</div>') if decisions else ''}
       <div class="context">
         <div><h2>{tr('Что сохранить','What to keep')}</h2>{listing(data['keep'])}</div>
         <div><h2>{tr('Границы проверки','Review scope')}</h2>
@@ -119,13 +131,13 @@ def coverage(data, tr):
                ('criticalRemaining', tr('Критические пути','Critical paths left')),
                ('waiting', tr('Ожидают ответа','Waiting')),
                ('queued', tr('В очереди','Queued')),
-               ('missingVerdicts', tr('Без решения','Missing verdicts')),
-               ('unavailable', tr('Недоступно','Unavailable')),
-               ('conflicts', tr('Конфликты','Conflicts')),
+               ('missingVerdicts', tr('Утверждения без вердикта','Claims awaiting a verdict')),
+               ('unavailable', tr('Недоступные задания','Unavailable jobs')),
+               ('conflicts', tr('Споры о проверках и применимости','Check and applicability conflicts')),
                ('windowConflicts', tr('Конфликты окон','Window conflicts')),
                ('profileConflicts', tr('Конфликты профиля','Profile conflicts')),
                ('unconfirmed', tr('Без подтверждения','Unconfirmed')),
-               ('blockers', tr('Блокирующие условия','Blockers'))]
+               ('blockers', tr('Виды препятствий','Blocker types'))]
     chips = []
     for key, title in metrics:
         value = report.get(key)
@@ -140,16 +152,20 @@ def coverage(data, tr):
             + esc(report['mode']) + '</h2>' + ('<ul class="counts">' + ''.join(chips) + '</ul>' if chips else '')
             + tr('Счётчики могут пересекаться. Начатый путь не означает полное покрытие. ',
                  'Counts may overlap. A started path is not full coverage. ')
-            + '<a href="#records">' + tr('К данным покрытия','Coverage details') + ' ↓</a></section>')
+            + '<a href="#coverage">' + tr('К данным покрытия','Coverage details') + ' ↓</a></section>')
 
 
-def decisions(data, tr, sections):
+def continuation(data, tr, sections):
+    title = tr('Продолжение','Continuation')
+    if title in sections:
+        return '<section class="notice"><h2>' + title + '</h2>' + fields(sections.pop(title)) + '</section>'
+    return ''
+
+
+def decisions(data, tr):
     if 'program' not in data:
         return ''
     body = []
-    title = tr('Продолжение','Continuation')
-    if title in sections:
-        body.append('<section class="notice"><h2>' + title + '</h2>' + fields(sections.pop(title)) + '</section>')
     if 'backlog' in data:
         board = data['backlog']
         body.append('<section class="outcomes"><h2>' + tr('Решения и остаток','Decisions and remaining work')
@@ -303,7 +319,12 @@ def records(data, tr, sections, appendices):
     if 'sampleWarning' in data:
         body.append('<p class="notice">' + esc(data['sampleWarning']) + '</p>')
     for i, (title, pairs) in enumerate(sections.items()):
-        if title not in represented:
+        if title == tr('Покрытие программы','Program coverage'):
+            n = len(list(review_status.coverage_labels(data['coverageSummary'], tr)))
+            body.append('<div id="coverage" class="record"><h3>' + title + '</h3>' +
+                        fields(pairs[:n]) + fold('coverage-raw', tr('Данные программы','Program data'),
+                                                fields(pairs[n:])) + '</div>')
+        elif title not in represented:
             body.append(fold('record-' + str(i), title, fields(pairs)))
     for name, raw in appendices:
         body.append(fold(name, name + ' · JSON', '<pre>' + esc(raw) + '</pre>'))
@@ -336,13 +357,14 @@ def html(data, sections, appendices):
   <fieldset><legend class="sr">{tr('Тема','Theme')}</legend>{theme}</fieldset>
 </div></header>
 <main class="wrap">
-{intro(data, tr)}
+{intro(data, tr, sections)}
+{continuation(data, tr, sections)}
 {coverage(data, tr)}
 <section class="concerns">
  <div><h2>{tr('Главные риски','Main risks')}</h2>{listing(data['risks'])}</div>
  <div><h2>{tr('Пробелы и следующие проверки','Gaps and next checks')}</h2>{listing(data['gaps'])}</div>
 </section>
-{decisions(data, tr, sections)}
+{decisions(data, tr)}
 {tasks(data, tr, sections)}
 {rechecks(data, tr)}
 {roadmap(data, tr)}

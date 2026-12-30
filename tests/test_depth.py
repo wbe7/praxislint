@@ -133,6 +133,16 @@ class Depth(unittest.TestCase):
             replies.append(row)
         s=program(s,replies)
         self.assertEqual(depth.coverage(s)['paths']['E1']['conflicts'],['recovery'])
+        report=program(s,report=True)
+        self.assertEqual(report['conflicts'],0)
+        self.assertEqual(report['completion'],'INCOMPLETE')
+        import brief
+        from test_review_status import linked
+        data=linked(report,None)
+        for view in (audit_view.render(report),brief.html(data),brief.markdown(data)):
+            self.assertIn('Спор об этапе пути',view)
+            self.assertIn('E1 · recovery',view)
+            self.assertIn('Повтор не отменяет',view)
 
     def test_measured_per_field_and_unknown(self):
         s=self.start()

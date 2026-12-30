@@ -303,15 +303,20 @@ def render(report):
         parts.append(f'<p><b>{e(report["mode"])} · {label}</b> · {e(report["completion"])}</p>'
                      f'<p>Критические входы с двумя разборами · {len(report["critical"])-len(report["criticalRemaining"])}'
                      f' / {len(report["critical"])} · Без попытки проверки MUST и SHOULD · {len(report["unattempted"])}'
-                     f' · Расхождения · {report["conflicts"]} · Без вердикта · {len(report["missingVerdicts"])}</p>')
+                     f' · Споры о проверках и применимости · {report["conflicts"]}</p>')
         parts.append(f'<p>Входы без PASS или FAIL · {len(report["noDecision"])}'
                      f' · Только одно правило · {len(report["singleCheck"])}'
                      f' · Кандидаты автоматической карты · {len(report["unconfirmed"])}</p>')
         if 'nextReview' in report:
             for title, detail in review_status.progress_lines(report, lambda ru,en: ru):
                 parts.append(f'<p><b>{e(title)}</b> · {e(detail)}</p>')
-        elif 'continuation' in report:
-            parts.append(continuation_hint(report['continuation']))
+        else:
+            if 'continuation' in report:
+                parts.append(continuation_hint(report['continuation']))
+            for title, detail in review_status.remaining_lines(report, lambda ru,en: ru):
+                parts.append(f'<p><b>{e(title)}</b> · {e(detail)}</p>')
+        if report.get('depthCoverage', {}).get('open'):
+            parts.append('<p><a href="#depth">К наблюдениям по этапам пути</a></p>')
         if 'mandates' in report:
             sheet = report['mandates']
             review = 'сверено' if sheet['reviewed'] else 'требуется сверка'
@@ -472,7 +477,7 @@ def render(report):
         parts.append(invariants.section(report['invariantCoverage']))
     if 'depthCoverage' in report:
         import depth
-        parts.append(depth.section(report['depthCoverage']))
+        parts.append('<section id="depth">' + depth.section(report['depthCoverage']) + '</section>')
     if 'usage' in report:
         usage=report['usage']
         parts.append('<h2>Затраты по заданиям</h2>')
@@ -500,7 +505,7 @@ def render(report):
         for p in report['pathCoverage']:
             parts.append(f'<p><b>{e(p["key"])} · {e(p["label"])}</b> · {e(p["component"])}'
                          f'<br>Правил · {p["checked"]} · С результатом · {p["decided"]}'
-                         f' · Пробелы MUST и SHOULD · {p["gaps"]}</p>')
+                         f' · Пары MUST/SHOULD без PASS или FAIL · {p["gaps"]}</p>')
         parts.append('</details>')
     for label, key in [('Без результата', 'unavailable'), ('Неначатые пути', 'untouched')]:
         if report[key]:
