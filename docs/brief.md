@@ -17,6 +17,14 @@ python3 praxislint.py brief --markdown < "$out/notes.json" > "$out/brief.md"
 python3 praxislint.py brief --html < "$out/notes.json" > "$out/brief.html"
 ```
 
+### Когда правка не нужна
+
+В `tldr` назови эффект и границу уверенности. В `keep` сошлись на проверенный механизм, в `first` предложи сохранить его. Для неизвестного назови минимальный источник в `gaps`. Оставь `tasks: []`. Если есть реальный выбор, поставь в начало `roadmap.later` самое важное отложенное вложение. В сводку попадут причина, источник и предложенный сигнал возврата. Если выбора нет, оставь пустой список.
+
+> У конвертера одна сборка. Сохранить явный отказ при неизвестной единице (`units.py:8`, проверено по коду этой версии). Отдельный процесс добавит сетевой отказ, а независимого выпуска пока не требуется (`build.md:3`). Пересмотрим при появлении клиента со своим циклом поставки. Чтобы проверить этот сигнал, запросим график выпусков у владельца клиента.
+
+Сигнал в заметках предлагает автор. Решение владельца сверяй в [бэклоге](backlog.md). Считай строки `program.checks`, предложения `tasks` и ключи `backlog.items` раздельно. Одну работу могут описывать несколько свидетельств и ещё не сведённых ключей.
+
 ### Учебный пример / Example
 
 Этот фрагмент можно скопировать целиком. В исходной поставке он соответствует `examples/brief.json` и учебному снимку `tests/fixtures/dispatch`.
@@ -140,6 +148,10 @@ A focused example with no confirmed defect, ready to copy into `notes.json`
 ```
 
 For Exhaustive, use an export with object coverage (`expected`). Read older exports with their original distribution.
+
+### When keeping the design is the first step
+
+State what works, its effect and the confidence limit. Cite the evidence in `keep`, put the decision in `first` and leave `tasks: []`. For example, keep explicit unit errors verified at `units.py:8`. Splitting a single build adds a network failure mode. Revisit when a client ships independently. Check the release schedule with the client owner if it is unknown. Include the most useful deferral first in `roadmap.later` or leave it empty. The summary shows the author's suggested trigger. Check the owner's actual decision in the backlog. Count `program.checks`, `tasks` and `backlog.items` separately. Multiple observations or unresolved keys can describe one change.
 
 ### Bring several checks into one decision
 

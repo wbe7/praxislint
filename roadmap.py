@@ -3,7 +3,7 @@ from copy import deepcopy
 
 from assessment import array, fields, require, strings, text
 from discovery import fingerprint
-from backlog import NO_QUALITY_REVIEW
+from backlog import NO_QUALITY_REVIEW, readiness
 
 FORMAT = 'praxislint-roadmap-1'
 TIMING = {'first':'Сначала','next':'Следом','later':'Отложить'}
@@ -11,7 +11,7 @@ PURPOSE = {'reconsider':'Пересмотреть решение', 'verify':'У�
            'evaluate':'Оценить инициативу', 'propose':'Обсудить задачу',
            'accepted':'Исходная задача принята владельцем'}
 KEEP = ('rejected','deferred','accepted-risk')
-NOTICE = 'Рекомендации для обсуждения. Решения владельца, приоритеты и условия передачи остаются в бэклоге.'
+NOTICE = 'Сверьте допуск и решение владельца. Приоритет риска сам по себе не задаёт очерёдность.'
 
 
 def purpose(item):
@@ -85,39 +85,85 @@ def apply(data, reply):
                          retained=request['retained'],backlog=data))
 
 
+def step_rows(i, step, item):
+    yield str(i)+' · '+TIMING[step['timing']], ' · '.join(filter(None, (
+        PURPOSE[step['purpose']], item['priority'], step['key'])))
+    yield 'Карточка', item['title']
+    yield 'Допуск', readiness(item)
+    if item['lane'] == 'review':
+        if item['decision']:
+            yield 'Прежнее решение на пересмотре', item['decision']['status']
+        for reason in item['reviewReasons']:
+            yield 'Причина пересмотра', reason
+    elif item['decision']:
+        yield 'Статус владельца', item['decision']['status']
+        for name,label in [('due','Согласованный срок'),('review','Дата пересмотра'),
+                           ('compensation','Компенсация риска')]:
+            if name in item['decision']:
+                yield label, item['decision'][name]
+    label = 'Предлагаемое действие' if step['purpose'] in ('propose', 'accepted') else 'Для обсуждения'
+    yield label, step['action']
+    yield 'Почему', step['reason']
+    if item['evidence']:
+        row = item['evidence'][0]
+        yield ('Последствие' if len(item['evidence']) == 1 else 'Пример последствия'), (
+            row['consequence'] + ' · ' + row['source'])
+    yield 'Основание шага', step['source']
+    if step.get('after'):
+        yield 'Зависит от', ' · '.join(step['after'])
+    for field,label in [('cost','Затраты'),('fallback','Пока можно'),('trigger','Сигнал автора для пересмотра')]:
+        if field in step:
+            yield label, step[field]
+
+
+def opening(plan):
+    """The first move is advice, not a new owner decision or a sort by severity."""
+    board = plan['backlog']
+    yield 'План автора', NOTICE
+    if plan['steps']:
+        first = plan['steps'][0]
+        item = next(i for i in board['items'] if i['key'] == first['key'])
+        yield from step_rows(1, first, item)
+    elif board['questions']:
+        question = board['questions'][0]
+        yield 'Первое действие', 'Уточните открытый вопрос. Пример из выборки · ' + question['nextCheck']
+        yield 'Источник', question['source']
+    elif plan['retained']:
+        yield 'Первое действие', 'Сохраните решения владельца до очередной сверки их условий.'
+    else:
+        yield 'Первое действие', ('Для этого среза нет карточек. Сверьте в Brief, что стоит сохранить, '
+                                  'на чём основан вывод и когда его пересмотреть. Вне выборки риски не оценены.')
+    context = list(filter(None, (board.get('asOf'), board.get('stage'))))
+    if board.get('constraints'):
+        context.append(board['constraints'][0])
+    if context:
+        yield 'Контекст', ' · '.join(context)
+    if not plan['steps'] and plan['retained']:
+        yield from retained_rows(plan['retained'][0])
+
+
+def following(plan):
+    items = {item['key']:item for item in plan['backlog']['items']}
+    for i,step in enumerate(plan['steps'][1:], 2):
+        yield from step_rows(i, step, items[step['key']])
+    start = 0 if plan['steps'] else 1
+    for item in plan['retained'][start:]:
+        yield from retained_rows(item)
+
+
+def retained_rows(item):
+    decision = item['decision']
+    yield 'Сохранено решение', ' · '.join([item['key'], item['title'], decision['status'], decision['reason']])
+    yield 'Дата пересмотра', decision['review']
+    for trigger in decision['triggers']:
+        yield 'Условие владельца', trigger
+    if 'compensation' in decision:
+        yield 'Компенсация риска', decision['compensation']
+    if 'due' in decision:
+        yield 'Согласованный срок', decision['due']
+
+
 def rows(plan):
     """Use identical fields and order in every human-readable view."""
-    yield 'Предлагаемый порядок', NOTICE
-    if not plan['steps']:
-        yield 'Первое действие', 'Нет доступных предложений. Сверьте вопросы и сохранённые решения.'
-    items = {item['key']:item for item in plan['backlog']['items']}
-    for i,step in enumerate(plan['steps'],1):
-        item = items[step['key']]
-        yield str(i)+' · '+TIMING[step['timing']], step['key']+' · '+PURPOSE[step['purpose']]
-        yield 'Карточка', item['title']
-        if item['lane'] == 'review':
-            if item['decision']:
-                yield 'Прежнее решение на пересмотре', item['decision']['status']
-            for reason in item['reviewReasons']:
-                yield 'Причина пересмотра', reason
-        elif item['decision']:
-            yield 'Статус владельца', item['decision']['status']
-            for name,label in [('due','Согласованный срок'),('compensation','Компенсация риска')]:
-                if name in item['decision']:
-                    yield label, item['decision'][name]
-        yield 'Предлагаемое действие', step['action']
-        yield 'Почему', step['reason']
-        yield 'Основание', step['source']
-        if step.get('after'):
-            yield 'Зависит от', ' · '.join(step['after'])
-        for field,label in [('cost','Затраты'),('fallback','Пока можно'),('trigger','Вернуться при условии')]:
-            if field in step:
-                yield label, step[field]
-    for item in plan['retained']:
-        decision = item['decision']
-        yield 'Сохранено решение', item['key']+' · '+decision['status']+' · '+decision['reason']
-        yield 'Пересмотр', ' · '.join([decision['review'],*decision['triggers']])
-        if 'compensation' in decision:
-            yield 'Компенсация риска', decision['compensation']
-        if 'due' in decision:
-            yield 'Согласованный срок', decision['due']
+    yield from opening(plan)
+    yield from following(plan)

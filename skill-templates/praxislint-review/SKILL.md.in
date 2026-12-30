@@ -35,6 +35,8 @@ For Deep, Full and Exhaustive follow the [protocols](references/advanced.md). Sp
 
 Отвечай на языке запроса. Для отчёта и задач используй [требования](references/report.md) и [brief](references/brief.md). Отдели доказанное, предположения и пропуски. / Use the requested language. Give evidence, limitations and actionable proposals. Keep findings with missing support as open questions.
 
+Если улучшение не обосновано, в Brief укажи, что сохранить, на каком основании и с какой уверенностью. Для отложений объясни цену и сигнал возврата. Не создавай задач для заполнения плана. / When no change is justified, use Brief to explain what to keep, the evidence and confidence limit. Give the cost and a suggested review trigger for real deferrals. An empty task list is valid.
+
 Перед планом сверь все ключи и удержания по [порядку объединения](references/backlog.md). / Before planning, reconcile all keys and holds using the [merge procedure](references/backlog.md).
 
 Для аудита со списком задач сначала сверь все причины, в том числе находки за пределами каталога. На каждую независимую правку дай задачу с проверкой до и после и соседним случаем, иначе укажи остаток и действие. Повтори сверку после рецензии. Обоснуй каждую часть изменения и остановись на доказанном эффекте. В программе веди [проверки регламентов](references/expected.md) с целями и условиями остановки до последнего ответа, включая поздние требования. В Exhaustive сверь каждое условие критических MUST и каждый вход до наблюдаемого исхода, в том числе отказ, смену роли и восстановление. Веди отдельные результаты для независимо проверяемых условий. Свяжи Brief с экспортом программы. Проверь также исправимые пробелы тестов и все предложения в roadmap. Идеи за границами договора оставь вопросами.

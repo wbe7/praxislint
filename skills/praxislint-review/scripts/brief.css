@@ -60,6 +60,7 @@ fieldset label{font-weight:600;font-size:.81rem;padding:7px 12px;line-height:1.2
 .state strong,.notObserved,.P2 .priority{background:var(--sand);color:var(--amber)}
 .COMPLETE strong,.fixed{background:var(--mint);color:var(--teal)}
 .INCOMPLETE strong,.returned,.P0 .priority,.P1 .priority{background:var(--pink);color:var(--red)}
+.revision{flex-wrap:wrap}
 .revision code{color:var(--ink);font-weight:600;font-size:.87rem;background:var(--soft)}
 .lede,.context,.concerns,.task-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space);padding:var(--space)}
 .lede{grid-template-columns:1.52fr 1fr;align-items:center}
@@ -67,9 +68,12 @@ fieldset label{font-weight:600;font-size:.81rem;padding:7px 12px;line-height:1.2
 .kicker{display:flex;align-items:center;gap:10px;color:var(--teal);margin-bottom:14px}
 .kicker:before{content:"";display:block;width:24px;height:3px;background:currentColor}
 h1{font-size:clamp(1.8rem,3.1vw,2.7rem);letter-spacing:-.035em;text-wrap:balance;line-height:1.12;white-space:pre-wrap}
+h1+.muted{margin-top:12px;font-size:.92rem}
 h1 span{display:block;margin-top:16px;font-size:1.1rem;font-weight:450;line-height:1.5;letter-spacing:-.006em;color:var(--text)}
 aside{border-radius:12px;background:var(--mint);padding:clamp(18px,2vw,28px);color:var(--ink);align-self:stretch;display:flex;flex-direction:column;justify-content:center}
 aside p{font-size:1.15rem;font-weight:620;line-height:1.44;letter-spacing:-.02em}
+.preview{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:.9rem}
+.preview div+div{margin-top:6px}
 aside a{display:inline-block;margin-top:20px;align-self:flex-start;font-size:.915rem}
 aside a span{margin-left:.28rem}
 .context{padding-top:24px;padding-bottom:25px;border-top:1px solid var(--line);font-size:.963rem}
@@ -166,7 +170,12 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
  .roadmap{padding:18px}
  .roadmap article{padding:0}
  .areas article,.fold dl>div,.record dl>div{gap:6px}
- .strap{gap:10px}
+ .strap{gap:6px;padding-block:10px}
+ .revision{gap:5px}
+ .revision code{font-size:.75rem}
+ .lede{padding-block:16px}
+ aside{padding:14px}
+ aside a{margin-top:10px}
  .state{flex-wrap:wrap}
  .task header{gap:8px}
  .task header h3{font-size:1.12rem}

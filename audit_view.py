@@ -26,6 +26,7 @@ h1{font-size:clamp(1.7rem,5vw,2.7rem)}h2{margin-top:1.6em}h3{margin-top:1.2em}
 h4{font-size:1.13rem}p,ul,ol{margin:.5em 0}ol,ul{padding-left:1.3em}
 header,article,details.area,.block{padding:clamp(14px,2vw,24px);background:white;
 border:1px solid #d8e2e9;border-radius:12px;margin:.6em 0}
+header .rule+.rule{margin-top:.35em}
 header{background:#123549;color:white;border:0}header b,header a,header a:hover{color:#99ebd8}
 .metrics,nav,.line{display:flex;flex-wrap:wrap;align-items:center;gap:.4em 1.1em}
 .metrics{border-block:1px solid #486675;padding:1em 0;margin:1em 0;align-items:start}
@@ -136,7 +137,7 @@ def task_card(rows, leading, blocked=False):
         changes[row['fix'], row['acceptance']].append(e(row['key']))
     for (fix, test), keys in changes.items():
         parts.append('<div class="row"><code>' + ' · '.join(keys) + '</code>'
-                     '<p><b>Что изменить</b> · ' + e(fix) + '</p>'
+                     '<p><b>Предложение</b> · ' + e(fix) + '</p>'
                      '<p><b>Приёмка</b> · ' + e(test) + '</p></div>')
     parts.append(f'<details><summary>Свидетельства · {len(rows)}</summary>{evidence(rows)}</details></article>')
     return ''.join(parts)
@@ -273,11 +274,14 @@ def render(report):
     declarations=report.get('inventoryCheck',{}).get('mapSources')
     question_count=len(other['question'])+len(addresses)+(len(declarations['open']) if declarations else 0)
     metrics = [(f'{done} / {total}', 'Охвачено правил'), (f'{report["started"]} / {report["paths"]}', 'Путей с проверкой'),
-               (len(groups), 'Задач и предложений'), (question_count, 'Открытых вопросов')]
+               (len(groups), 'Группы наблюдений'), (question_count, 'Открытых вопросов')]
     cards = ''.join(f'<div><b>{e(value)}</b>{label}</div>' for value, label in metrics)
     parts = [HEAD, f'<header><b>PraxisLint · TL;DR</b><h1>Углублённый аудит</h1>'
              f'<p>Ревизия · {e(report["revision"])}</p><div class="metrics">{cards}</div>',
              f'<p>Без PASS или FAIL · <b>MUST {gaps["must"]}</b> · <b>SHOULD {gaps["should"]}</b></p>']
+    if needs_backlog:
+        parts.append('<p>Одна правка может затронуть несколько групп. Перед выбором первой задачи соберите бэклог. '
+                     'Сверьте <b>readyForHandoff</b>, решения владельца и связанные вопросы.</p>')
     for conflict in report.get('profileConflicts', []):
         target = ' · '.join([conflict['target'], *conflict['paths']])
         parts.append(f'<details><summary>Спор о признаках · {e(target)}</summary>')
@@ -368,15 +372,13 @@ def render(report):
         parts.append(f'<p><a href="#guarantees">Гарантии после сопоставления · {len(report["guarantees"])}</a></p>')
     if 'scenarioCoverage' in report:
         sc=report['scenarioCoverage']
-        parts.append(f'<p><a href="#scenarios">Сценарии отказа · {sc["total"]}</a>'
+        parts.append(f'<p><a href="#scenarios">Вопросы по сценариям · {sc["total"]}</a>'
                      f' · Открыты · {sc["open"]} · Без разбора входа · {len(sc["untraced"])}</p>')
     if first is not None:
         parts.append(f'<p><a href="#first">Первый приоритет · {e(first["priority"])} · {e(first["id"])}</a><br>'
                      f'{e(first["cause"])} → {e(first["consequence"])}</p>')
     elif needs_backlog:
-        parts.append('<p>Перед выбором первой задачи соберите бэклог. Сверьте '
-                     '<b>readyForHandoff</b>, решения владельца и связанные вопросы. '
-                     'Приоритет наблюдения не определяет готовность задачи.</p>')
+        parts.append('<p>Приоритет наблюдения не определяет готовность задачи.</p>')
     elif ranked:
         parts.append('<p>Сначала <a href="#questions">уточните ссылки</a> затронутых задач.</p>')
     else:
@@ -398,17 +400,19 @@ def render(report):
     if conflicts:
         parts.append('<h3>Неоднозначные входы</h3>')
         parts.extend('<p>' + e(line) + '</p>' for line in review_status.conflict_lines(conflicts, lambda ru,en: ru))
-    parts.extend(['</header><nav aria-label="Разделы"><a href="#tasks">Задачи</a>'
+    parts.extend(['</header><nav aria-label="Разделы"><a href="#tasks">Наблюдения</a>'
                   '<a href="#questions">Вопросы</a><a href="#strengths">Сильные стороны</a>'
                   '<a href="#coverage">Покрытие</a><a href="#next">Следующие шаги</a></nav>',
                   '<p class="notice"><b>Границы аудита.</b> Результаты относятся к указанной ревизии и выборке. '
                   'В охват правил входит N/A. Для зачёта пути нужна хотя бы одна проверка помимо N/A. '
                   'Одна проверка на пути не доказывает полное покрытие. Пропуск проверки не означает дефект.</p>',
-                  '<h2 id="tasks">Задачи и предложения</h2>'])
+                  '<h2 id="tasks">Наблюдения с предложениями</h2>'])
     if not ranked:
-        parts.append('<p>Пока нет задач. См. <a href="#next">следующие шаги</a>.</p>')
+        parts.append('<p>Пока нет предложений. См. <a href="#next">следующие шаги</a>.</p>')
     else:
-        parts.append('<p>' + ' · '.join(f'{key} × {priority[key]}' for key in ('P0','P1','P2','P3')) + '</p>')
+        parts.append('<p>Здесь сгруппированы наблюдения по категории, объекту, причине и последствию. '
+                     'Для подсчёта работ сверьте ключи, общую причину и границы правки в бэклоге.</p>')
+        parts.append('<p>Группы по приоритету · ' + ' · '.join(f'{key} × {priority[key]}' for key in ('P0','P1','P2','P3')) + '</p>')
     for category, title in CATEGORIES.items():
         if tasks[category]:
             parts.append(f'<h3>{title} · {len(tasks[category])}</h3>')

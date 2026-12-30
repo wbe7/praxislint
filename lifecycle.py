@@ -84,8 +84,21 @@ def summary(flow, results, issues=()):
         yield dict(flow=flow['id'],id=cycle['id'],kind=cycle['kind'],name=cycle['name'],steps=steps)
 
 
+def result_label(row):
+    """A scenario can reuse a check. Its status never certifies branch behavior."""
+    status = row['status']
+    if status == 'SKIPPED':
+        return 'SKIPPED · без разбора'
+    if not row.get('refs'):
+        return status + ' · нет данных связанных проверок'
+    label = 'Связанные проверки · ' + status
+    if row['open']:
+        label += ' · есть вопросы'
+    return label + ' · исход ветви сверяйте отдельно'
+
+
 def section(flow,results,issues=()):
-    status={r['case']:r['status']+(' · есть вопросы' if r['open'] and r['status']=='FAIL' else '') for r in results}
+    status={r['case']:result_label(r) for r in results}
     parts=[]
     for cycle in flow.get('cycles',[]):
         parts.append('<h4>'+escape(cycle['name'])+' · '+escape(cycle['kind'])+'</h4><ol>')

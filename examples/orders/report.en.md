@@ -3,8 +3,13 @@
 ## TLDR
 
 - Parcel Desk · One order for two units reserved four. A worker restart repeated the write after the first commit. The API had accepted the order only once.
-- **First** · T1 · Prevent duplicate reservations before adding workers. A faster queue would still repeat the write.
+- **Suggested first step** · T1 · Prevent duplicate reservations before adding workers. A faster queue would still repeat the write.
 - **Status** · ` SAMPLE `
+- **Limitations** · Prepared evidence in service.txt and delivery.txt. No live systems, load tests, independent review or exhaustive coverage.
+- **Keep** · The order and its outbox entry commit together. A repeated POST returns the original order ID (service.txt:4–5).
+- **Suggested deferral** · Consider Kubernetes.
+- **Rationale** · One team operates two VMs. No evidence ties the duplicate to the scheduler. · delivery.txt:8
+- **Suggested trigger** · Reopen ADR-02 after two rollbacks exceed 15 minutes in one quarter.
 - **Warning** · This sample is unlinked. It omits program coverage and handoff decisions. For a program report supply --program and the original --project if used.
 
 ## Scope
@@ -98,4 +103,4 @@
 - **Action** · Consider Kubernetes.
 - **Reason** · One team operates two VMs. No evidence ties the duplicate to the scheduler.
 - **Source** · ` delivery.txt:8 `
-- **Revisit when** · Reopen ADR-02 after two rollbacks exceed 15 minutes in one quarter.
+- **Suggested trigger** · Reopen ADR-02 after two rollbacks exceed 15 minutes in one quarter.

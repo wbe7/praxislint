@@ -1165,7 +1165,7 @@ def brief(data,*,plan=None):
            'Вопросы не включайте в задачи исправления.', '']
     lines.extend(f'- **{k}** · {literal(v)}' for k,v in advice(plan))
     lines.extend(f'- **{k}** · {literal(v)}' for k,v in context(data,compact=True))
-    lines.append(f"- Предложений и инициатив · {len(data['items'])}")
+    lines.append(f"- Ключей бэклога · {len(data['items'])}")
     for lane,title in LANES.items():
         cards=[i for i in data['items'] if i['lane']==lane]
         if cards:
@@ -1192,7 +1192,7 @@ def markdown(data,*,plan=None):
     lines = ['# Бэклог PraxisLint', '', NOTICE, '']
     lines.extend(f'- **{k}** · {literal(v)}' for k,v in advice(plan))
     lines.extend(f'- **{k}** · {literal(v)}' for k, v in context(data))
-    lines.append(f"- Задач и инициатив · {len(data['items'])}. Вопросов · {len(data['questions'])}.")
+    lines.append(f"- Ключей бэклога · {len(data['items'])}. Вопросов · {len(data['questions'])}.")
     for title, cards in sections(data):
         lines.extend(['', f'## {title} · {len(cards)}'])
         for heading, name, rows in cards:
@@ -1211,15 +1211,18 @@ def html(data,*,plan=None):
     groups = list(sections(data))
     counts=Counter(i['lane'] for i in data['items'])
     changes=Counter(i['change'] for i in data['items'])
-    metrics=[(len(data['items']),'Задачи и инициативы'),
+    metrics=[(len(data['items']),'Ключи бэклога'),
              (sum(i['readyForHandoff'] and i['lane']=='accepted' for i in data['items']),'Принято и допущено'),
              (sum(not i['readyForHandoff'] for i in data['items']),'Карточки с блокировками'),
              (counts['review'],'На пересмотр'),
              (counts['deferred'],'Отложено'),(len(data['questions']),'Открытые вопросы')]
     page = [HEAD.replace('Углублённый аудит', 'Дорожная карта'),
             '<header><b>PraxisLint · TL;DR</b><h1>Дорожная карта · ' + escape(data['project']) + '</h1>',
-            '<p>Охват · '+escape(data['completion'])+'</p>',
-            '<div class="metrics">' + ''.join(f'<div><b>{n}</b>{label}</div>' for n,label in metrics)+'</div>']
+            '<p>Охват · '+escape(data['completion'])+'</p>']
+    if plan is not None:
+        import roadmap
+        page.append(listing(roadmap.opening(plan)))
+    page.append('<div class="metrics">' + ''.join(f'<div><b>{n}</b>{label}</div>' for n,label in metrics)+'</div>')
     if data['comparison']['previous']:
         page.append(f'<p>Новых · {changes["new"]} · Изменилось · {changes["changed"]} · '
                     f'Без изменений · {changes["unchanged"]} · Снова в выборке · {changes["reobserved"]} · '
@@ -1233,7 +1236,9 @@ def html(data,*,plan=None):
         page.append(f'<a href="#s{n}">{title} · {len(cards)}</a>')
     page += ['</nav></header>', f'<p class="notice">{NOTICE}</p>']
     if plan is not None:
-        page.append('<article><h2>С чего начать</h2>'+listing(advice(plan))+'</article>')
+        rest = listing(roadmap.following(plan))
+        if rest:
+            page.append('<article><h2>Дальнейшие шаги и решения владельца</h2>'+rest+'</article>')
     page.append(review_status.investigation_html(data.get('investigations'), data, lambda ru,en: ru))
     page.append('<article>' + listing(context(dict(data, investigations=[]))) + '</article>')
     anchors = {item['key']: n for n,item in enumerate(data['items'])}

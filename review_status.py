@@ -322,10 +322,15 @@ def decision_summary(data, tr):
     board = data.get('backlog')
     if board is not None:
         items = board['items']
+        counts.append(tr('Карточки бэклога', 'Backlog cards') + ' ' + str(len(items)))
         if items:
             counts.extend(label + ' ' + count for label, count in decision_counts(items, tr))
-        else:
-            counts.append(tr('Карточки бэклога', 'Backlog cards') + ' 0')
+    scenarios = report.get('scenarioCoverage')
+    if scenarios and 'total' in scenarios and 'open' in scenarios:
+        counts.append(tr('Открыто вопросов по сценариям', 'Open scenario questions')
+                      + f" {scenarios['open']} / {scenarios['total']}")
+        counts.append(tr('PASS и FAIL связанных проверок не доказывают исход каждой ветви.',
+                         'Linked PASS and FAIL results do not establish each branch outcome.'))
     yield tr('Сводка', 'Summary'), ' · '.join(counts)
     if board is None:
         return

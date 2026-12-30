@@ -343,8 +343,17 @@ def sections(data):
         return [('', v) for v in values] or [('', '—')]
 
     report = data.get('program')
-    summary = [('', data['tldr']), (label('Сначала', 'First'), data['first']),
+    summary = [('', data['tldr']), (label('Первый шаг автора', 'Suggested first step'), data['first']),
                (label('Статус', 'Status'), data['completion'])]
+    if not report or report['mode'] != 'quick':
+        summary.append((label('Ограничения', 'Limitations'), data['limits']))
+        if data['keep']:
+            summary.append((label('Сохранить', 'Keep'), data['keep'][0]))
+        if data['roadmap']['later']:
+            step = data['roadmap']['later'][0]
+            summary.extend([(label('Автор предлагает отложить', 'Suggested deferral'), step['action']),
+                            (label('Обоснование', 'Rationale'), step['reason'] + ' · ' + step['source']),
+                            (label('Сигнал автора', 'Suggested trigger'), step['trigger'])])
     if 'sampleWarning' in data:
         summary.append((label('Внимание', 'Warning'), data['sampleWarning']))
     if report:
@@ -450,7 +459,7 @@ def sections(data):
         later.extend([(label('Действие', 'Action'), step['action']),
                       (label('Основание', 'Reason'), step['reason']),
                       (label('Источник', 'Source'), step['source']),
-                      (label('Вернуться при условии', 'Revisit when'), step['trigger'])])
+                      (label('Сигнал автора', 'Suggested trigger'), step['trigger'])])
     yield label('Отложить', 'Later'), later or [('', '—')]
     if report:
         coverage = [(k, compact(report[k])) for k in (

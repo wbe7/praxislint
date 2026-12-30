@@ -240,7 +240,9 @@ def section(data, issues=()):
     html.append(f'<p>Операций · {len(data["flows"])} · Входов вне выбранных операций · '
                 f'{len(data["unassigned"])} · Общих входов · {len(data["shared"])}</p>')
     if 'total' in data:
-        html.append(f'<p>Сценариев · {data["total"]} · Незакрытых · {data["open"]}</p>')
+        html.append(f'<p>Вопросов по сценариям · {data["total"]} · Незакрытых · {data["open"]}</p>'
+                    '<p>Одна проверка может относиться к нескольким вопросам. '
+                    'Для каждой ветви отдельно сверьте наблюдаемый результат и источник.</p>')
     for flow in data['flows']:
         html.append(f'<article id="flow-{escape(flow["id"])}"><span class="tag">{escape(flow["risk"])}</span>'
                     f'<h3>{escape(flow["name"])}</h3><p>{escape(flow["effect"])}</p>'
@@ -258,11 +260,11 @@ def section(data, issues=()):
         if 'results' not in data:
             html.extend('<p>'+escape(c['question'])+'</p>' for c in scenarios(flow))
         for r in grouped[flow['id']]:
-            label=escape(r['case'])+' · '+r['status']+(' · есть вопросы' if r['status']=='FAIL' and r['open'] else '')
+            label=r['case']+' · '+lifecycle.result_label(r)
             html.append(f'<details class="row"><summary>{escape(label)} · {escape(r["question"])}</summary>')
             for key in r.get('sourceIssues',[]):
                 html.append('<p class="notice">Проверьте ссылку · '+escape(key)+'</p>')
-            for field,title in [('fault','Отказ'),('persisted','Состояние'),('observed','Результат'),
+            for field,title in [('fault','Отказ'),('persisted','Состояние'),('observed','Наблюдаемый результат'),
                                 ('recovery','Восстановление'),('counterexample','Контрпример'),
                                 ('source','Основание'),('nextCheck','Что выяснить')]:
                 if field in r:
@@ -271,7 +273,9 @@ def section(data, issues=()):
                 html.append(f'<p>{escape(kind)} · {escape(value)}</p>')
             if r.get('unlinked'):
                 html.append('<p>Без связанной проверки · '+escape(', '.join(r['unlinked']))+'</p>')
-            html.append('<small>'+escape(', '.join(r['refs']))+'</small></details>')
+            if r['refs']:
+                html.append('<small>Связанные проверки · '+escape(', '.join(r['refs']))+'</small>')
+            html.append('</details>')
         html.append('</article>')
     return ''.join(html)
 

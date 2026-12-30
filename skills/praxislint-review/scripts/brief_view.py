@@ -119,10 +119,16 @@ def intro(data, tr, sections):
              'COMPLETE_WITH_GAPS': tr('Завершено с пробелами', 'Completed with gaps'),
              'COMPLETE': tr('Программа выполнена', 'Program complete')}[status]
     # Split only for typography. No textual cues are interpreted as verdicts.
-    target, label = 'tasks', tr('Перейти к задачам','View tasks')
+    target, label = 'roadmap', tr('К плану автора','View the author’s plan')
+    preview = ''.join(f'<div><b>{key}</b> · {esc(value)}</div>' for key, value in sections['TLDR']
+                      if key in (tr('Автор предлагает отложить', 'Suggested deferral'),
+                                 tr('Обоснование', 'Rationale'), tr('Сигнал автора', 'Suggested trigger')))
+    if 'program' not in data and data['tasks']:
+        target, label = 'tasks', tr('Перейти к задачам','View tasks')
+    if preview:
+        preview = '<div class="preview">' + preview + '</div>'
     decisions = []
     if 'program' in data:
-        target, label = 'roadmap', tr('К плану автора','View the author’s plan')
         anchors = {item['key']:i for i,item in enumerate(data.get('backlog',{}).get('items', []))}
         for key, value in sections['TLDR']:
             if key in anchors:
@@ -139,15 +145,16 @@ def intro(data, tr, sections):
         <div class="revision">{tr('Ревизия','Revision')} <code>{esc(data['revision'])}</code></div>
       </div>
       <div class="lede">
-        <div><div class="kicker">{tr('Главный вывод','Key finding')}</div><h1>{finding}</h1></div>
-        <aside><div class="kicker">{tr('Первое действие','First action')}</div>
-        <p>{esc(data['first'])}</p>
+        <div><div class="kicker">{tr('Главный вывод','Key finding')}</div><h1>{finding}</h1>
+          <p class="muted"><b>{tr('Ограничения','Limitations')}</b> · {esc(data['limits'])}</p></div>
+        <aside><div class="kicker">{tr('Первый шаг автора','Suggested first step')}</div>
+        <p>{esc(data['first'])}</p>{preview}
         <a href="#{target}">{label} <span aria-hidden="true">↓</span></a></aside>
       </div>{('<div class="notice">' + ''.join(decisions) + '</div>') if decisions else ''}
       <div class="context">
         <div><h2>{tr('Что сохранить','What to keep')}</h2>{listing(data['keep'])}</div>
         <div><h2>{tr('Границы проверки','Review scope')}</h2>
-          <p>{esc(data['scope'])}</p><p class="muted"><b>{tr('Ограничения','Limitations')}</b> · {esc(data['limits'])}</p>
+          <p>{esc(data['scope'])}</p>
         </div>
       </div>
     </section>"""
@@ -289,7 +296,7 @@ def roadmap(data, tr):
     steps = data['roadmap']
     later = ''.join('<div class="deferred"><p><strong>' + esc(step['action']) + '</strong></p>'
                     + '<p>' + esc(step['reason']) + '</p><code>' + esc(step['source']) + '</code>'
-                    + '<p><b>' + tr('Вернуться при условии','Revisit when') + '</b> · '
+                    + '<p><b>' + tr('Сигнал автора','Suggested trigger') + '</b> · '
                     + esc(step['trigger']) + '</p></div>' for step in steps['later'])
     blocks = [(tr('Сейчас','Now'), '<p>' + esc(data['first']) + '</p>'),
               (tr('Затем','Next'), listing(steps['next'])), (tr('Отложить','Later'), later or '<p>—</p>')]
