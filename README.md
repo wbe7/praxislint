@@ -2,7 +2,7 @@
 
 **A linter for engineering practices, not just code.**  ·  [Русская версия](README.ru.md)
 
-[![Release](https://img.shields.io/badge/release-v0.9.5-08796d)](https://github.com/wbe7/praxislint/releases/tag/v0.9.5)
+[![Release](https://img.shields.io/badge/release-v0.9.6-08796d)](https://github.com/wbe7/praxislint/releases/tag/v0.9.6)
 [![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.14-285778)](docs/agents.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-505969)](LICENSE)
 [![Compatibility](https://github.com/wbe7/praxislint/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/wbe7/praxislint/actions/workflows/compatibility.yml)
@@ -11,9 +11,9 @@ A store accepts one order. Its warehouse reserves stock twice. Would your review
 
 PraxisLint helps you or your AI agent trace the effect across components, decide which practices apply and turn evidence into a prioritized plan. Recheck fixes and spot regressions on the next revision.
 
-**[Read the sample audit](examples/orders/report.en.md)** · [Download v0.9.5](https://github.com/wbe7/praxislint/releases/tag/v0.9.5) · [Install guide](docs/start.md#english)
+**[Read the sample audit](examples/orders/report.en.md)** · [Download v0.9.6](https://github.com/wbe7/praxislint/releases/tag/v0.9.6) · [Install guide](docs/start.md#english)
 
-**New in 0.9.5** · [Investigations, coverage and input identity](docs/review-status.md#english).
+**New in 0.9.6** · [What you can hand off and what still needs verification](docs/review-status.md#english).
 
 ## Get started
 

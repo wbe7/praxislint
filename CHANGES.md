@@ -1,3 +1,10 @@
+# PraxisLint v0.9.6
+
+- [Сводка](docs/review-status.md) разделяет наблюдения, предложения, ключи с допуском, удержания и решения владельца. Для удержания видны связанные вопросы и адресная проверка. Отдельно показаны споры об этапах пути и неполные результаты.
+- Перед [планированием](docs/roadmap.md) сверьте общую причину и все критерии приёмки. Поиск и независимая сверка разделены. Добавлены подсказки о пропущенных границах операций, привязке к источнику и продолжении работы. [Brief](docs/brief.md) и [Quick](docs/quick.md) содержат короткие примеры.
+- The [summary](docs/review-status.md#english) separates observations, cleared and held card keys, and owner decisions. It highlights linked questions, incomplete checks and disputed path stages. Compare evidence before planning. Handoff rules are unchanged.
+- [Обновление и откат / Upgrade and rollback](docs/start.md#maintenance) · Сохраните исходный комплект для незавершённых сессий. Resume unfinished reviews with their original kit.
+
 # PraxisLint v0.9.5 · 2026-12-29
 
 [Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.5) · [Skills CLI](docs/skills.md) · [ZIP](docs/start.md#maintenance)

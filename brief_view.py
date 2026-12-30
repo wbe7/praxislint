@@ -112,8 +112,7 @@ def intro(data, tr, sections):
         <aside><div class="kicker">{tr('Первое действие','First action')}</div>
         <p>{esc(data['first'])}</p>
         <a href="#{target}">{label} <span aria-hidden="true">↓</span></a></aside>
-      </div>
-      {('<div class="notice">' + ''.join(decisions) + '</div>') if decisions else ''}
+      </div>{('<div class="notice">' + ''.join(decisions) + '</div>') if decisions else ''}
       <div class="context">
         <div><h2>{tr('Что сохранить','What to keep')}</h2>{listing(data['keep'])}</div>
         <div><h2>{tr('Границы проверки','Review scope')}</h2>
@@ -358,8 +357,7 @@ def html(data, sections, appendices):
 </div></header>
 <main class="wrap">
 {intro(data, tr, sections)}
-{continuation(data, tr, sections)}
-{coverage(data, tr)}
+{continuation(data, tr, sections)}{coverage(data, tr)}
 <section class="concerns">
  <div><h2>{tr('Главные риски','Main risks')}</h2>{listing(data['risks'])}</div>
  <div><h2>{tr('Пробелы и следующие проверки','Gaps and next checks')}</h2>{listing(data['gaps'])}</div>

@@ -6,7 +6,7 @@
 
 Для новой установки нужны Node.js с npx, Git и Python 3.10–3.14. Проверьте [содержимое](../skills) и каталог `~/.agents/skills`. Если в нём уже есть любой из двух навыков или отметка `.praxislint-installed`, остановитесь. Сторонний установщик может перезаписать файлы. [Сохраните прежний способ управления](#maintenance).
 
-Проверьте список командой ниже. Установите оба из основной ветки GitHub через [macOS / Linux](../README.ru.md#быстрый-старт) или [Windows](#windows). Копируйте весь блок с проверкой путей. Для одного навыка оставьте только его имя после `--skill`. Для версии 0.9.5 замените `wbe7/praxislint` на `wbe7/praxislint@v0.9.5`.
+Проверьте список командой ниже. Установите оба из основной ветки GitHub через [macOS / Linux](../README.ru.md#быстрый-старт) или [Windows](#windows). Копируйте весь блок с проверкой путей. Для одного навыка оставьте только его имя после `--skill`. Для версии 0.9.6 замените `wbe7/praxislint` на `wbe7/praxislint@v0.9.6`.
 
 ```sh
 npx skills@1.13.1 add wbe7/praxislint --list
@@ -23,7 +23,7 @@ Review содержит Python-команды и справочники. Init в
 
 Start with Node.js and npx, Git and Python 3.10–3.14. Review the [files](../skills) first. Stop if either skill or `.praxislint-installed` exists in `~/.agents/skills`. An external installer can overwrite files. [Keep the original manager](#maintenance).
 
-List both skills with `npx skills@1.13.1 add wbe7/praxislint --list`. To install from GitHub's default branch for your account, copy the entire block for [macOS / Linux](../README.md#get-started) or [Windows](#windows), including the path checks. For just one, keep its name after `--skill` and drop the other. To pin the release, use `wbe7/praxislint@v0.9.5` as the source. Open a new Codex session.
+List both skills with `npx skills@1.13.1 add wbe7/praxislint --list`. To install from GitHub's default branch for your account, copy the entire block for [macOS / Linux](../README.md#get-started) or [Windows](#windows), including the path checks. For just one, keep its name after `--skill` and drop the other. To pin the release, use `wbe7/praxislint@v0.9.6` as the source. Open a new Codex session.
 
 - **Review** · “Use $praxislint-review in Quick mode against main. Show evidence and gaps. Read only.”
 - **Setup** · “Use $praxislint-init to preview a minimal AGENTS.md diff. Preserve local instructions. Do not apply.”
