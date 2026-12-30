@@ -61,6 +61,30 @@ def practice_level(row, tr):
     return ' · '.join(parts)
 
 
+def gap_key(row, rule=None):
+    # Both gap and conflict records describe one path. Its labels may differ.
+    from audit import subject_key
+    path = next(iter(row.get('paths', [])), None)
+    return subject_key(row['scope'], row['target'], path), rule or row['id']
+
+
+def gap_disputes(report, tr):
+    """Use only the report's explicit rule links, never infer a dispute from SKIPPED."""
+    index = {}
+    for group, field, address, action in (
+            ('profileConflicts', 'facts', 'source', tr('Сверьте признаки', 'Compare profile facts')),
+            ('windowConflicts', 'events', 'eventSource', tr('Сверьте окно и события', 'Compare window and events'))):
+        for issue in report.get(group, []):
+            if not issue.get('rules'):
+                continue
+            refs = dict.fromkeys(s[address] for s in issue['sources'])
+            check = ' · '.join([action, ', '.join(issue[field]), *refs])
+            for rule in issue['rules']:
+                key = gap_key(issue, rule)
+                index.setdefault(key, [tr('Применимость спорна', 'Applicability disputed')]).append(check)
+    return {key: ' · '.join(parts) for key, parts in index.items()}
+
+
 def profile_details(row, tr):
     """Keep the subject window and each mapped entry's source separate."""
     profile = row.get('profile', {})
@@ -76,6 +100,7 @@ def profile_details(row, tr):
 
 def path_lines(report, tr):
     """One example of unattempted work per mapped path, without scoring coverage."""
+    disputes = gap_disputes(report, tr)
     pending = {}
     for gap in report.get('unattempted', []):
         for key in gap.get('paths', []):
@@ -90,6 +115,8 @@ def path_lines(report, tr):
         gap = pending.get(path['key'])
         if gap:
             details.append(tr('Без попытки', 'Not attempted') + ' · ' + gap['id'] + ' · ' + gap['target'])
+            if disputes and gap_key(gap) in disputes:
+                details.append(tr('Применимость спорна', 'Applicability disputed'))
         yield title, ' · '.join(details)
 
 
@@ -535,13 +562,20 @@ def remaining_lines(report, tr):
     """Separate disagreement about a path stage from check and profile conflicts."""
     if report.get('unattempted') and report.get('mode') != 'quick':
         gap = report['unattempted'][0]
-        requirement = next((r.get('requirement') for r in report.get('rules', []) if r['id'] == gap['id']), None)
-        hint = 'explain ' + gap['id']
-        yield tr('Без попытки · пример', 'Not attempted · example'), ' · '.join([
-            gap['scope'], gap['target'], *gap['paths'], gap['id'], practice_level(gap, tr),
-            tr(requirement or hint, hint),
-            tr('Сверьте с источником для этого объекта или укажите границу доступа.',
-               'Check the source for this object or state the access limit.')])
+        parts = [gap['scope'], gap['target'], *gap['paths'], gap['id']]
+        dispute = gap_disputes(report, tr).get(gap_key(gap))
+        if dispute:
+            parts.append(dispute)
+            if gap.get('obligation'):
+                parts.append(tr('Уточните, действует ли обещание', 'Check whether the promise applies')
+                             + ' · ' + gap['obligation']['source'])
+        else:
+            requirement = next((r.get('requirement') for r in report.get('rules', []) if r['id'] == gap['id']), None)
+            hint = 'explain ' + gap['id']
+            parts.extend([practice_level(gap, tr), tr(requirement or hint, hint),
+                          tr('Сверьте с источником для этого объекта или укажите границу доступа.',
+                             'Check the source for this object or state the access limit.')])
+        yield tr('Без попытки · пример', 'Not attempted · example'), ' · '.join(parts)
     unavailable = report.get('unavailable', [])
     if unavailable:
         yield tr('Недоступные задания', 'Unavailable jobs'), str(len(unavailable)) + ' · ' + tr(

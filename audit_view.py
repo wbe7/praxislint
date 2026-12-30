@@ -172,8 +172,11 @@ def coverage(report):
     gaps = defaultdict(list)
     for rule in report['rules']:
         rules[rule['area']].append(rule)
+    disputes = review_status.gap_disputes(report, lambda ru,en: ru)
     for gap in report['gaps']:
-        refs = [e(review_status.practice_level(gap, lambda ru,en: ru)), scope(gap['scope']), e(gap['target']), *map(e, gap.get('paths', []))]
+        dispute = disputes.get(review_status.gap_key(gap))
+        basis = dispute or review_status.practice_level(gap, lambda ru,en: ru)
+        refs = [e(basis), scope(gap['scope']), e(gap['target']), *map(e, gap.get('paths', []))]
         if 'obligation' in gap:
             obj=gap['obligation']
             refs.extend([e(obj['promise']),e(obj['source'])])
