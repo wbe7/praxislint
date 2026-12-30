@@ -1,3 +1,9 @@
+# PraxisLint 0.9.9 · local build
+
+- [Drift](docs/drift.md) · По запросу при первом Standard автор сохраняет выборку с важными PASS без задач. Для повторной проверки достаточно проверить выбранные условия и затронутые зависимости. Флаг `drift --repo` проверяет ID проекта и направление истории по локальным коммитам. Формат снимка, приёмка задач и полномочия владельца прежние.
+- [Rechecks](docs/drift.md#english) · On request, keep a reusable sample from the first review, including passes without tasks. Optional `drift --repo` checks explicit project IDs and local commit ancestry, including references carried through gaps. Verify evidence and task acceptance separately.
+- [Обновление и откат / Upgrade and rollback](docs/start.md#maintenance) · Точный локальный комплект 0.9.8 / Exact local 0.9.8 pair.
+
 # PraxisLint 0.9.8 · local build
 
 - [Brief](docs/brief.md) выносит в сводку границы вывода, отложенное решение и сигнал автора. [План](docs/roadmap.md) показывает первый шаг с приоритетом риска, последствием, основанием и допуском. При пустом списке работ можно сохранить проверенное решение.
