@@ -16,16 +16,16 @@ def setup_example(kit, guide, profile, *, preview=False):
     shell, language, name = (('pwsh', 'powershell', 'install.ps1') if os.name == 'nt'
                              else ('sh', 'sh', 'install.sh'))
     block = guide.read_text(encoding='utf8').split('```' + language + '\n', 1)[1].split('```', 1)[0]
-    url = 'https://github.com/wbe7/praxislint/releases/download/v0.9.7/'
+    url = 'https://github.com/wbe7/praxislint/releases/download/v0.9.8/'
     if block.count(url) != 1:
         raise AssertionError('Unexpected download location')
     command = profile / name
     command.write_text(block.replace(url, kit.as_uri() + '/'), encoding='utf8')
     cmd = [shell, '-NoProfile', '-File', command] if os.name == 'nt' else [shell, command]
     result = subprocess.run(cmd, cwd=profile, env=env, capture_output=True)
-    expected = b'Preview only' if preview else b'Both skills match 0.9.7'
+    expected = b'Preview only' if preview else b'Both skills match 0.9.8'
     assert result.returncode == 0 and expected in result.stdout, result
-    assert (profile / '.local/share/praxislint/0.9.7/praxislint.py').is_file()
+    assert (profile / '.local/share/praxislint/0.9.8/praxislint.py').is_file()
     assert (profile / '.agents/skills/praxislint-review/scripts/runner.py').is_file()
 
 
@@ -56,7 +56,7 @@ def skills_preview(root, home):
     print('Skills CLI quick start and existing path guards OK')
 
 
-def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=None, v095=None, v096=None):
+def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=None, v095=None, v096=None, v097=None):
     for line in (build / 'SHA256SUMS').read_text().splitlines():
         digest, name = line.split('  ')
         assert hashlib.sha256((build / name).read_bytes()).hexdigest() == digest
@@ -178,8 +178,8 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=N
         assert 'managed installation 0.9.1' in run('update', '--dry-run')
         assert snapshot() == before
         run('update')
-        assert 'Both skills match 0.9.7' in run('doctor')
-        assert marker.read_bytes() == b'PraxisLint 0.9.7\n'
+        assert 'Both skills match 0.9.8' in run('doctor')
+        assert marker.read_bytes() == b'PraxisLint 0.9.8\n'
         assert 'ARC-001' in run('explain', 'ARC-001', entry=runner)
         assert json.loads(run('brief', data=source, entry=runner)) == baseline
         assert 'id="tasks"' in run('brief', '--html', data=source, entry=runner)
@@ -203,7 +203,8 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=N
             (v093, '0.9.3', '1ebe861b26ffe73703c45213d4722f2e87c0112ea69849904174b03208e80d80'),
             (v094, '0.9.4', '308befc04a1af08ef9968047611c4117ea02396bded77851a396da40c953afcd'),
             (v095, '0.9.5', '085c6c47d2904c8731b5f3e3110fe4fdb5fd87ae2f4e5d21a08cce0ddc7ac762'),
-            (v096, '0.9.6', '109f67f5bc6a07d07b9e32831f10e0c99f2e8253dfd1aed866f19752c8170b5e')):
+            (v096, '0.9.6', '109f67f5bc6a07d07b9e32831f10e0c99f2e8253dfd1aed866f19752c8170b5e'),
+            (v097, '0.9.7', '8e96fde39d2e58fde5452679447279dff064ecf042891f153d9cf8c69fb93c5a')):
         if not latest:
             continue
         assert hashlib.sha256(latest.read_bytes()).hexdigest() == sha
@@ -227,7 +228,7 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=N
         assert guide.read_bytes() == b'custom'
         guide.write_bytes(original)
         run('rollback', '--skills-zip', old_zip, '--dry-run')
-        assert 'Both skills match 0.9.7' in run('doctor')
+        assert 'Both skills match 0.9.8' in run('doctor')
         run('rollback', '--skills-zip', old_zip)
         assert f'Both skills match {version}' in run('doctor', entry=old)
         run('program', '--resume', data=checkpoint, entry=old)
@@ -255,4 +256,5 @@ if __name__ == '__main__':
               Path(sys.argv[5]).resolve() if len(sys.argv) > 5 else None,
               Path(sys.argv[6]).resolve() if len(sys.argv) > 6 else None,
               Path(sys.argv[7]).resolve() if len(sys.argv) > 7 else None,
-              Path(sys.argv[8]).resolve() if len(sys.argv) > 8 else None)
+              Path(sys.argv[8]).resolve() if len(sys.argv) > 8 else None,
+              Path(sys.argv[9]).resolve() if len(sys.argv) > 9 else None)

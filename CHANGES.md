@@ -1,3 +1,10 @@
+# PraxisLint 0.9.8 · local build
+
+- [Brief](docs/brief.md) выносит в сводку границы вывода, отложенное решение и сигнал автора. [План](docs/roadmap.md) показывает первый шаг с приоритетом риска, последствием, основанием и допуском. При пустом списке работ можно сохранить проверенное решение.
+- В подробном HTML группы наблюдений отделены от работ. Статус связанных проверок требует отдельной сверки исхода каждой ветви. Форматы JSON, решения владельца и условия передачи прежние.
+- Brief highlights what to keep and when to revisit a deferral. Roadmap distinguishes review holds, owner decisions and proposed actions. Linked checks can serve several scenario questions. Check each outcome separately.
+- [Обновление и откат / Upgrade and rollback](docs/start.md#maintenance) · Точный локальный комплект 0.9.7 / Exact local 0.9.7 pair.
+
 # PraxisLint 0.9.7 · local build
 
 - В источниках Brief видны операция, роль, основание, результат и окно событий. Отчёт отделяет уровень каталога от локального обязательства и возможного уровня. В покрытии можно найти входы без попытки проверки.

@@ -13,7 +13,7 @@ PraxisLint helps you or your AI agent trace the effect across components, decide
 
 **[Read the sample audit](examples/orders/report.en.md)** · [Published releases](https://github.com/wbe7/praxislint/releases) · [Install guide](docs/start.md#english)
 
-**0.9.7 · local build** · [Role-specific evidence, obligations and event windows](docs/profile.md).
+**0.9.8 · local build** · [What to keep, what to check first and when to revisit](docs/roadmap.md#english-quick-reference).
 
 ## Get started
 
