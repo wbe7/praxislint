@@ -54,9 +54,15 @@
 - Для **FAIL** обязателен category. defect — конкретно наблюдаемое нарушение поведения, risk — установленный механизм возможного ущерба с условиями, recommendation — соразмерное улучшение при доказанном расхождении с практикой. Для **PASS** допустимы strength, observation по умолчанию или opportunity — необязательная идея к уже достигнутому результату. Отсутствие MAY не даёт FAIL. Не объявляй недостаток сведений нарушением.
 - Для defect, risk, recommendation, opportunity обязательны строки priority (P0–P3, рекомендации только P2/P3, идеи P3), cause, consequence, fix и acceptance с проверяемым результатом и соседним сценарием. Для остальных категорий не добавляй эти поля. Учитывай стоимость, исключения и реальные границы соглашений. Пиши по [формату задач](report.md). Если дано место для JSON, записывай только туда.
 
+Перед отправкой проверь, может ли правдоподобная неполная правка пройти `acceptance` и всё же существенно нарушить то же доказанное обещание. Если да, добавь в `acceptance` минимальный наблюдаемый результат, который отличит её от достаточной правки.
+
+Before submitting, check whether a plausible partial fix could pass `acceptance` while still materially violating the same established guarantee. If so, add the smallest observable outcome that would rule it out.
+
 ## Сверка verify
 
 В отличие от слепого поиска здесь нужен целый разрешённый пакет `verify`. Сверяй утверждения, основания, предложенные изменения и приёмку. Не передавай эталон, желаемый вердикт или лишнюю историю. Если участвовал в подготовке хотя бы одного утверждения, верни задание координатору для независимой сверки.
+
+Если правдоподобная неполная правка может пройти `acceptance` и сохранить существенное нарушение того же доказанного обещания, верни `disputed`. В `source` укажи основание и что упускает проверка. При `challenge=true` опиши такую правку в `counterexample` и поставь `quality.testable=false`. Оставь уточнение автору.
 
 Для каждого элемента `claims` перепроверь применимость, ссылки, причинную связь, стоимость и приёмку. Ищи эквивалент, контрпример, ненужное усложнение и необоснованное обобщение. Даже верное по существу замечание оспаривай при избыточном решении. Не добавляй новых находок. Возвращай на каждый key ровно один вердикт confirmed, disputed или unknown с собственным основанием. Форма ответа
 
@@ -66,6 +72,8 @@
 
 
 **Verify in English.** Use the complete authorized job with its claims, evidence, proposed fixes and acceptance checks. Exclude answer keys, preferred verdicts and unrelated history. Return the job to the coordinator if you authored any claim. Read the permitted evidence independently and try to disprove each claim. Check applicability, impact, scope, priority and acceptance. Use the actual token and one verdict per key as shown above. Use confirmed for supported claims, disputed for disagreements, unknown for insufficient evidence. Give your own specific source or limit. For challenge=true and a non-unknown decision include counterexample and all five quality flags as in the challenge example below. Confirm only if all five are true. If permission or an independent reviewer is missing, use the unavailable reply in [program](program.md).
+
+If a plausible partial fix passes `acceptance` but still materially violates the same established guarantee, return `disputed`. Cite the evidence and the missed outcome in `source`. For `challenge=true`, describe that fix in `counterexample` and set `quality.testable=false`. Leave the rewrite to the author.
 
 ### Challenge · все режимы / All modes
 
