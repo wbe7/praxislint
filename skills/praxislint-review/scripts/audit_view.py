@@ -274,7 +274,16 @@ def render(report):
     declarations=report.get('inventoryCheck',{}).get('mapSources')
     question_count=len(other['question'])+len(addresses)+(len(declarations['open']) if declarations else 0)
     metrics = [(f'{done} / {total}', 'Охвачено правил'), (f'{report["started"]} / {report["paths"]}', 'Путей с проверкой'),
-               (len(groups), 'Группы наблюдений'), (question_count, 'Открытых вопросов')]
+               (len(groups), 'Группы наблюдений')]
+    sc=report.get('scenarioCoverage')
+    if sc is None:
+        metrics.append((question_count, 'Открытых вопросов'))
+    else:
+        check_label='Открытые вопросы по проверкам и адресам'
+        scenario_label='Открытые вопросы по сценариям'
+        scenario_count=f'{sc["open"]} из {sc["total"]}'
+        metrics.extend([(question_count, f'<a href="#questions">{check_label}</a>'),
+                        (scenario_count, f'<a href="#scenarios">{scenario_label}</a>')])
     cards = ''.join(f'<div><b>{e(value)}</b>{label}</div>' for value, label in metrics)
     parts = [HEAD, f'<header><b>PraxisLint · TL;DR</b><h1>Углублённый аудит</h1>'
              f'<p>Ревизия · {e(report["revision"])}</p><div class="metrics">{cards}</div>',
@@ -370,10 +379,8 @@ def render(report):
                              for k,v in report['byKind'].items())+'</details>')
     if 'guaranteeCoverage' in report:
         parts.append(f'<p><a href="#guarantees">Гарантии после сопоставления · {len(report["guarantees"])}</a></p>')
-    if 'scenarioCoverage' in report:
-        sc=report['scenarioCoverage']
-        parts.append(f'<p><a href="#scenarios">Вопросы по сценариям · {sc["total"]}</a>'
-                     f' · Открыты · {sc["open"]} · Без разбора входа · {len(sc["untraced"])}</p>')
+    if sc and sc['untraced']:
+        parts.append(f'<p><a href="#scenarios">Без разбора входа · {len(sc["untraced"])}</a></p>')
     if first is not None:
         parts.append(f'<p><a href="#first">Первый приоритет · {e(first["priority"])} · {e(first["id"])}</a><br>'
                      f'{e(first["cause"])} → {e(first["consequence"])}</p>')
@@ -422,7 +429,13 @@ def render(report):
                 parts.append(task_card(rows, rows[0] is first, rows[0].get('key') in blocked))
 
     questions, strengths = other['question'], other['strength']
-    parts.append(f'<h2 id="questions">Открытые вопросы · {question_count}</h2>')
+    if sc is None:
+        parts.append(f'<h2 id="questions">Открытые вопросы · {question_count}</h2>')
+    else:
+        parts.append(f'<h2 id="questions">Вопросы</h2><p>{check_label} · {question_count}</p>'
+                     f'<p><a href="#scenarios">{scenario_label} · {e(scenario_count)}</a></p>'
+                     '<p>Одна проверка может относиться к нескольким вопросам сценариев. '
+                     'Эти числа не складываются.</p>')
     if declarations and declarations['open']:
         from flow_sources import declaration_guidance
         parts.append('<div class="block"><h3>Источники входов и исключений</h3>'
@@ -523,7 +536,7 @@ def render(report):
                      'После изменения проверьте критерии приёмки.</li>')
     if needs_backlog:
         parts.append('<li>Проверьте блокировки handoffBlockers в бэклоге перед передачей задач.</li>')
-    if question_count:
+    if question_count or (sc and sc['open']):
         parts.append('<li>Соберите недостающие свидетельства по <a href="#questions">вопросам</a>.</li>')
     if done < total or gaps or report['untouched'] or report['unavailable']:
         parts.append('<li>Выберите самый рискованный пропуск в <a href="#coverage">покрытии</a>. '

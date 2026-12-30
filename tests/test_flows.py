@@ -132,6 +132,39 @@ class Flows(unittest.TestCase):
         self.assertEqual(question['id'],'scenario/interruption')
         self.assertIn('receipt?',evidence_requests.markdown(evidence_requests.build(handoff)))
 
+    def test_question_counts_keep_scenarios_separate(self):
+        p=plan(2)
+        plain=audit_view.render(program(program(p),report=True))
+        self.assertNotIn('href="#scenarios"',plain)
+        self.assertIn('Открытые вопросы · 0',plain)
+        state=program(p,width=8,flows=flows.compile_map(p,[operation()]))
+        job=next(j for j in state['jobs'] if j['intent']=='scenario')
+        for status,unlinked,questions,opened in [('PASS',True,0,1),('UNKNOWN',True,1,4),('PASS',False,0,0)]:
+            with self.subTest(status=status,unlinked=unlinked):
+                reply=respond(job)
+                if status=='UNKNOWN':
+                    reply['subjects'][0]['checks'][0].update(status=status,nextCheck='Compare delivery log')
+                if unlinked:
+                    reply['results'][0]=dict(case='interruption',source='handoff:44',nextCheck='receipt?')
+                report=program(program(state,[reply]),report=True)
+                sc=report['scenarioCoverage']
+                self.assertEqual((sc['open'],sc['total']),(opened,4))
+                self.assertEqual(len(report['checks']),1)
+                self.assertEqual(sc['results'][-1]['refs'],[report['checks'][0]['key']])
+                self.assertEqual(sc['results'][-2]['refs'],sc['results'][-1]['refs'])
+                saved=deepcopy(report)
+                page=audit_view.render(report)
+                self.assertEqual(report,saved)
+                metrics=page.split('<div class="metrics">')[1].split('</div></div>')[0]
+                section=page.split('<h2 id="questions">')[1].split('<h2 id="strengths">')[0]
+                self.assertIn(f'<b>{questions}</b><a href="#questions">Открытые вопросы по проверкам и адресам</a>',metrics)
+                self.assertIn(f'<b>{opened} из 4</b><a href="#scenarios">Открытые вопросы по сценариям</a>',metrics)
+                self.assertIn(f'Открытые вопросы по проверкам и адресам · {questions}',section)
+                self.assertIn(f'href="#scenarios">Открытые вопросы по сценариям · {opened} из 4</a>',section)
+                self.assertEqual(page.count('id="scenarios"'),1)
+                if unlinked:
+                    self.assertIn('receipt?',page.split('id="scenarios"')[1])
+
     def test_continuation_keeps_old_evidence_and_projects_disputed_claim(self):
         p=plan(2)
         s=progress(program(p,mode='exhaustive',width=8))
