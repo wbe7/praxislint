@@ -1,4 +1,24 @@
-# PraxisLint v0.9.9 · 2027-01-01
+# PraxisLint v0.9.10
+
+[Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.10) · [Skills CLI](docs/skills.md#maintenance) · [ZIP](docs/start.md#maintenance)
+
+## Что проверить первым
+
+- В [отчёте](examples/orders/report.ru.md) видны первый шаг, границы проверки и пример связи причины с последствием. Из сводки можно перейти к обоснованию и приёмке. Логотип встроен в автономные страницы.
+- Для отдельного вопроса добавьте [тему](docs/brief.md#темы-по-запросу). В примере повтор запроса в API безопасен, а повтор сообщения на складе удваивает резерв. У каждого результата есть своя область. Темы не меняют охват 17 направлений и не дают разрешения на передачу задач. Заметки 0.9.9 по-прежнему работают. Для заметок с `topics` нужен новый комплект.
+- Оба навыка уточняют, как выбрать безопасные материалы до чтения. При проверке работы с секретами используйте обезличенные подтверждения владельца. Навыки не очищают вход автоматически.
+- При построении карты сверяйте команды `scripts` отдельно от `bin`. Счётчик `redacted` отражает пропуски при фильтрации. Для проверки полноты нужен независимый список входов.
+- В сеансе с исчерпанным лимитом [предварительная сверка](docs/guarantees.md) показывает источники спорных проверок. Для привязки нужен новый лист по завершённому сеансу.
+
+## What to check first
+
+- The [brief](examples/orders/report.en.md) opens with a suggested first step, review limits and an example linking cause to impact. Follow the link to the evidence and acceptance check. The artwork is embedded for offline use.
+- Add a [topic](docs/brief.md#requested-topics) to compare outcomes by role. In the example the API handles retries safely while message replay doubles the warehouse reservation. Topics leave the 17 practice areas, program coverage and handoff decisions unchanged. Earlier notes still work. Use the new kit to read notes with `topics`.
+- Both skills explain how to choose safe inputs before reading. Use sanitized owner evidence for secret handling. The skills do not automatically remove sensitive input.
+- When mapping entry points, check `scripts` separately from `bin`. The `redacted` counter records filtering events. Check completeness against an independent inventory.
+- A [provisional worksheet](docs/guarantees.md) shows sources for disputed checks at a limited checkpoint. Finish the session and regenerate the worksheet before binding.
+
+## PraxisLint v0.9.9 · 2027-01-01
 
 [Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.9) · [Skills CLI](docs/skills.md#maintenance) · [ZIP](docs/start.md#maintenance)
 
