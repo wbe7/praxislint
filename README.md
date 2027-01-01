@@ -7,9 +7,15 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-505969)](LICENSE)
 [![Compatibility](https://github.com/wbe7/praxislint/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/wbe7/praxislint/actions/workflows/compatibility.yml)
 
+**PraxisLint makes world-class engineering practices accessible to every software team.**
+
+Understand your project. Discover what matters. Improve what needs attention. Preserve what works.
+
+From a small utility to a distributed production system, PraxisLint adapts engineering recommendations to your architecture, risks, resources and maturity.
+
 A store accepts one order. Its warehouse reserves stock twice. Would your review catch the gap between a database commit and a queue acknowledgement?
 
-PraxisLint helps you or your AI agent trace the effect across components, decide which practices apply and turn evidence into a prioritized plan. Recheck fixes and spot regressions on the next revision.
+With PraxisLint, you or your AI agent can trace the order across components, check how retries work and verify the fix on the next revision.
 
 **[Read the sample audit](examples/orders/report.en.md)** · [Published releases](https://github.com/wbe7/praxislint/releases) · [Install guide](docs/start.md#english)
 
