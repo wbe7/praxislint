@@ -2,14 +2,19 @@
 from assessment import require, fields, array, strings, text
 
 
-def worksheet(state, report):
-    require(state['status']=='stopped','Finish the program before reconciling checks')
+def comparison_checks(report):
     shared={(r['scope'],p,r['id']) for r in report['checks'] if r.get('relatedChecks')
             for p in r['paths']}
     rows=[r for r in report['checks'] if r.get('relatedChecks') or
           (r['status'] in ('PASS','FAIL') and any((r['scope'],p,r['id']) in shared for p in r['paths']))]
     checks=[{k:r[k] for k in ('key','scope','target','paths','id','source','flow','aspect') if k in r}
             for r in rows]
+    return checks
+
+
+def worksheet(state, report):
+    require(state['status']=='stopped','Finish the program before reconciling checks')
+    checks=comparison_checks(report)
     known=[g for g in state.get('guarantees',[]) if any(r['key'] in g['checks'] for r in checks)]
     return dict(**({'known':known} if known else {}),revision=report['revision'],snapshot=state['seal'],checks=checks)
 

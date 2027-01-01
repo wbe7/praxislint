@@ -49,11 +49,27 @@
 - **Models, retrieval and inference · AI** · Excluded for this flow. The declared inventory contains no model calls (delivery.txt:10).
 - **Agent-assisted development · AGT** · No agent deploys this release. Developer tooling was outside the review (delivery.txt:10).
 
+## Requested topics
+
+Reviewer notes for the listed objects only. Program coverage and handoff decisions are unchanged.
+
+### Topic 1 · Operation replay
+
+- From order submission to warehouse reservation.
+- **PASS** · Single effect
+  - **Scope and applicability** · API on a repeated POST
+  - **Reason** · Repeating the same store request returns the original order ID.
+  - **Source** · service.txt:4–5
+- **FAIL** · Single effect
+  - **Scope and applicability** · Worker on redelivery after a crash
+  - **Reason** · After restart a second row raised the reservation from two units to four.
+  - **Source** · service.txt:6–9
+  - **Next step** · T1 · Enforce one reservation per order.
+
 ## Gaps and next checks
 
 - Time a restore and reconcile the outstanding reservations before claiming the two-hour objective.
 - Check production permissions and identifier retention with the service owner.
-- See factors.md for all twelve factors by role. This sample carries no overall compliance score.
 
 ## Causes and handoff
 

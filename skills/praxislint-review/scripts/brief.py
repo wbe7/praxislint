@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import sys
 
-from assessment import array, fields, require, strings, text
+from assessment import PRECEDENCE, array, fields, require, strings, text
 import backlog
 import review_status
 from handoff import checked_index, cited_addresses, effect_identity
@@ -75,8 +75,31 @@ def bind_address(task, row, lang):
     raise ValueError(where + ' · Address absent · ' + hint)
 
 
+def validate_topics(topics):
+    """Optional reviewer notes, independent of catalog and program coverage."""
+    seen = set()
+    for topic in array(topics):
+        fields(topic, 'name scope items')
+        key = text(topic['name']), text(topic['scope'])
+        require(key not in seen, 'Repeated topic in the same scope')
+        seen.add(key)
+        require(array(topic['items']), 'Expected at least one topic item')
+        items = set()
+        for item in topic['items']:
+            fields(item, 'name scope status reason', 'source action')
+            for value in item.values():
+                text(value)
+            key = text(item['name']), text(item['scope'])
+            require(key not in items, 'Repeated item in the same topic and scope')
+            items.add(key)
+            status = item['status']
+            require(status in PRECEDENCE, 'Expected a review status for each topic item')
+            require('source' in item or status in ('UNKNOWN', 'SKIPPED'), 'Missing topic item source')
+            require('action' in item or status in ('PASS', 'N/A'), 'Missing topic item action')
+
+
 def validate_notes(notes, codes):
-    fields(notes, 'format lang revision scope limits tldr keep risks first areas gaps tasks roadmap', 'residual')
+    fields(notes, 'format lang revision scope limits tldr keep risks first areas gaps tasks roadmap', 'residual topics')
     require(notes['format'] == NOTES, 'Expected ' + NOTES)
     require(notes['lang'] in ('ru', 'en'), 'Use ru or en for lang')
     for field in ('revision', 'scope', 'limits', 'tldr', 'first'):
@@ -85,9 +108,12 @@ def validate_notes(notes, codes):
         strings(notes[field])
     areas = notes['areas']
     require(isinstance(areas, dict) and areas and areas.keys() <= set(codes),
-            'Expected findings indexed by catalog area')
+            ('В areas допустимы только коды каталога. Для разбора по темам используйте topics.'
+             if notes['lang'] == 'ru' else
+             'Expected findings indexed by catalog area. Use topics for requested breakdowns.'))
     for finding in areas.values():
         text(finding)
+    validate_topics(notes.get('topics', []))
     keys = set()
     for task in array(notes['tasks']):
         require(isinstance(task, dict), 'Expected task')

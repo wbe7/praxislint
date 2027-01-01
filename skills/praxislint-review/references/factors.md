@@ -6,6 +6,10 @@
 
 For a full request cover every factor by deployable role. Give the object, applicability, a verifiable source at the chosen revision or a precise evidence gap, a reasoned conclusion, impact and action. Explain exclusions. A specific request for evidence or preserving a good design can be enough. Do not force a catalog ID or an overall score. End with strengths and priorities.
 
+В [Brief](brief.md) добавь запрошенный разбор в `topics`. Назови фактор в `items[].name`, роль и границы применимости укажи в `items[].scope`. В `areas` оставь коды каталога.
+
+In [Brief](brief.md), use `topics` for the requested breakdown. Put the factor in `items[].name` and the role and applicability in `items[].scope`. Keep `areas` for catalog codes.
+
 | № | Что установить | What to establish |
 |---|---|---|
 | I | **Кодовая база.** Свяжи исходную ревизию каждой роли с её установками. Проверь, как различаются версии. | **Codebase.** Trace each deployed role to its source revision and compare deployments. |

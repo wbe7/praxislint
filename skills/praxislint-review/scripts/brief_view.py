@@ -61,6 +61,37 @@ def program_sources(data, tr):
     return by_area
 
 
+def topic_intro(tr):
+    return (tr('Темы по запросу', 'Requested topics'),
+            tr('Выводы автора по указанным объектам. Они не меняют покрытие программы и допуск к передаче.',
+               'Reviewer notes for the listed objects only. Program coverage and handoff decisions are unchanged.'))
+
+
+def topic_fields(item, tr):
+    yield tr('Объект и применимость', 'Scope and applicability'), item['scope']
+    yield tr('Основание', 'Reason'), item['reason']
+    if 'source' in item:
+        yield tr('Источник', 'Source'), item['source']
+    if 'action' in item:
+        yield tr('Следующий шаг', 'Next step'), item['action']
+
+
+def topic_html(data, tr):
+    if not data.get('topics'):
+        return ''
+    title, note = topic_intro(tr)
+    body = [f'<section id="topics"><h2>{title}</h2><p class="muted">{note}</p>']
+    for topic in data['topics']:
+        body.append('<div class="record"><h3>' + esc(topic['name']) + '</h3><p>'
+                    + esc(topic['scope']) + '</p></div><div class="areas">')
+        for item in topic['items']:
+            status = esc(item['status'])
+            body.append(f'<article data-status="{status}"><h3><code>{status}</code>'
+                        + esc(item['name']) + '</h3>' + fields(topic_fields(item, tr)) + '</article>')
+        body.append('</div>')
+    return ''.join(body) + '</section>'
+
+
 def markdown(data, sections, appendices):
     tr = labels(data)
     names = area_names(data)
@@ -83,6 +114,16 @@ def markdown(data, sections, appendices):
             lines.append('- ' + label + (backlog.literal(value) if key in code else md(value)))
             lines.extend('  - ' + md(ref) + ' · ' + md(detail) for ref, detail in details)
         lines.append('')
+        if title == tr('Направления в выборке', 'Sample by area') and data.get('topics'):
+            heading, note = topic_intro(tr)
+            lines.extend(['## ' + heading, '', note, ''])
+            for index, topic in enumerate(data['topics'], 1):
+                title_prefix = tr('Тема', 'Topic') + f' {index} · '
+                lines.extend(['### ' + title_prefix + md(topic['name']), '', '- ' + md(topic['scope'])])
+                for item in topic['items']:
+                    lines.append('- **' + item['status'] + '** · ' + md(item['name']))
+                    lines.extend('  - **' + k + '** · ' + md(v) for k, v in topic_fields(item, tr))
+                lines.append('')
     for name, raw in appendices:
         fence = '`' * max(3, 1 + max(map(len, re.findall('`+', raw)), default=0))
         lines.extend(['## ' + name, '', fence + 'json', raw, fence, ''])
@@ -111,6 +152,35 @@ def choices(name, options):
                    for i, (key, value) in enumerate(options))
 
 
+def example_effect(data, tr):
+    """Show one cause with its own effect, independent of the author's free-form first step."""
+    cards = data.get('backlog', {}).get('items', [])
+    if cards:
+        card = cards[0]
+        row = card['evidence'][0]
+        target = 'card-0'
+        status = (tr('Допуск к передаче', 'Cleared for handoff') if card['readyForHandoff']
+                  else tr('Передача приостановлена', 'Handoff withheld'))
+        lane = review_status.approval_note(card, tr) or card['lane']
+        label = tr('Пример из бэклога', 'Backlog example') + ' · ' + status + ' · ' + lane
+    elif data['tasks']:
+        card = row = data['tasks'][0]
+        target = 'task-' + card['key']
+        label = tr('Пример предложения · Нужна независимая сверка', 'Proposal example · Independent review required')
+    elif data['risks']:
+        return ('<div class="effect"><b>' + tr('Риск из заметок', 'Risk from notes') + '</b>'
+                + '<p>' + esc(data['risks'][0]) + '</p></div>')
+    else:
+        return ''
+    pair = [(tr('Причина','Cause'), row['cause']), (tr('Последствие','Consequence'), row['consequence'])]
+    priority = esc(card['priority']) if card['priority'] else ''
+    badge = f'<span class="{priority}"><b class="priority">{priority}</b></span>' if priority else ''
+    return (f'<div class="effect"><div class="trace"><strong>{badge}{esc(label)}</strong>'
+            + f'<code>{esc(row["source"])}</code></div>' + fields(pair)
+            + f'<a href="#{esc(target)}">' + tr('Основание и приёмка', 'Evidence and acceptance')
+            + ' · ' + esc(card['key']) + ' <span aria-hidden="true">↓</span></a></div>')
+
+
 def intro(data, tr, sections):
     status = data['completion']
     state = {'SAMPLE': tr('Выборка без подтверждённого покрытия программы', 'Sample without verified program coverage'),
@@ -118,15 +188,27 @@ def intro(data, tr, sections):
              'INCOMPLETE': tr('Осталась незавершённая работа', 'Work remains'),
              'COMPLETE_WITH_GAPS': tr('Завершено с пробелами', 'Completed with gaps'),
              'COMPLETE': tr('Программа выполнена', 'Program complete')}[status]
-    # Split only for typography. No textual cues are interpreted as verdicts.
     target, label = 'roadmap', tr('К плану автора','View the author’s plan')
-    preview = ''.join(f'<div><b>{key}</b> · {esc(value)}</div>' for key, value in sections['TLDR']
-                      if key in (tr('Автор предлагает отложить', 'Suggested deferral'),
-                                 tr('Обоснование', 'Rationale'), tr('Сигнал автора', 'Suggested trigger')))
+    defer = tr('Автор предлагает отложить', 'Suggested deferral')
+    preview = ''.join(f'<h2>{defer}</h2><p>{esc(value)}</p>' if key == defer
+                      else f'<p><b>{key}</b> · {esc(value)}</p>' for key, value in sections['TLDR']
+                      if key in (defer, tr('Обоснование', 'Rationale'), tr('Сигнал автора', 'Suggested trigger')))
     if 'program' not in data and data['tasks']:
         target, label = 'tasks', tr('Перейти к задачам','View tasks')
+    context = []
+    if data['keep']:
+        context.append('<div><h2>' + tr('Что сохранить','What to keep') + '</h2>' + listing(data['keep']) + '</div>')
     if preview:
-        preview = '<div class="preview">' + preview + '</div>'
+        context.append('<div class="preview">' + preview + '</div>')
+    checks = []
+    if data['risks'] or data['gaps']:
+        checks.append(('concerns', tr('Риски и проверки','Risks and checks')))
+    if 'program' in data:
+        checks.append(('coverage', tr('Покрытие','Coverage')))
+    if data.get('topics'):
+        checks.append(('topics', tr('Выбранные темы','Selected topics')))
+    checks.append(('evidence', tr('По направлениям','By practice area')))
+    links = ''.join(f'<a href="#{key}">{title}</a>' for key, title in checks)
     decisions = []
     if 'program' in data:
         anchors = {item['key']:i for i,item in enumerate(data.get('backlog',{}).get('items', []))}
@@ -137,6 +219,7 @@ def intro(data, tr, sections):
                 decisions.append(f'<p>{esc(key)} · {esc(value)}</p>')
         if data['investigations']:
             decisions.append('<a href="#investigations">' + tr('Что удерживает передачу','Review holds') + ' ↓</a>')
+    # Split only for typography. No textual cues are interpreted as verdicts.
     lead, sep, rest = data['tldr'].partition('. ')
     finding = esc(lead + sep) + ('<span>' + esc(rest) + '</span>' if rest else '')
     return f"""
@@ -148,15 +231,14 @@ def intro(data, tr, sections):
         <div><div class="kicker">{tr('Главный вывод','Key finding')}</div><h1>{finding}</h1>
           <p class="muted"><b>{tr('Ограничения','Limitations')}</b> · {esc(data['limits'])}</p></div>
         <aside><div class="kicker">{tr('Первый шаг автора','Suggested first step')}</div>
-        <p>{esc(data['first'])}</p>{preview}
+        <p>{esc(data['first'])}</p>
         <a href="#{target}">{label} <span aria-hidden="true">↓</span></a></aside>
-      </div>{('<div class="notice">' + ''.join(decisions) + '</div>') if decisions else ''}
-      <div class="context">
-        <div><h2>{tr('Что сохранить','What to keep')}</h2>{listing(data['keep'])}</div>
-        <div><h2>{tr('Границы проверки','Review scope')}</h2>
-          <p>{esc(data['scope'])}</p>
-        </div>
       </div>
+      <div class="scope"><p><b>{tr('Границы проверки','Review scope')}</b> · {esc(data['scope'])}</p>
+        <nav aria-label="{tr('К проверкам','Review details')}">{links}</nav></div>
+{example_effect(data, tr)}
+{('<div class="notice">' + ''.join(decisions) + '</div>') if decisions else ''}
+{('<div class="context">' + ''.join(context) + '</div>') if context else ''}
     </section>"""
 
 
@@ -312,7 +394,7 @@ def evidence(data, tr):
     body = ['<section id="evidence"><h2>', tr('Направления практик','Practice areas'), '</h2>',
             '<p class="muted">', tr('SKIPPED обозначает пропуск в заметках проверяющего. Источники программы показаны отдельно. Статус по тексту не вычисляется.',
                                     'SKIPPED marks a missing reviewer note. Program sources are separate. No verdict is inferred from prose.'),
-            '</p><nav class="index">']
+            '</p><nav class="index" aria-label="' + tr('Направления практик','Practice areas') + '">']
     for code, note in rows.items():
         style = 'skip' if note == 'SKIPPED' else 'listed'
         body.append(f'<a class="{style}" href="#area-{code}" title="{esc(names[code])}">{code}</a>')
@@ -389,13 +471,13 @@ def html(data, sections, appendices):
 <body id="top">
 <header class="mast"><div class="wrap bar">
   {pl.logo(dark=True)}
-  <nav>{links}</nav>
+  <nav aria-label="{tr('Разделы отчёта','Report sections')}">{links}</nav>
   <fieldset><legend class="sr">{tr('Тема','Theme')}</legend>{theme}</fieldset>
 </div></header>
 <main class="wrap">
 {intro(data, tr, sections)}
 {continuation(data, tr, sections)}{coverage(data, tr)}
-<section class="concerns">
+<section class="concerns" id="concerns">
  <div><h2>{tr('Главные риски','Main risks')}</h2>{listing(data['risks'])}</div>
  <div><h2>{tr('Пробелы и следующие проверки','Gaps and next checks')}</h2>{listing(data['gaps'])}</div>
 </section>
@@ -403,7 +485,7 @@ def html(data, sections, appendices):
 {tasks(data, tr, sections)}
 {rechecks(data, tr)}
 {roadmap(data, tr)}
-{evidence(data, tr)}
+{topic_html(data, tr)}{evidence(data, tr)}
 {records(data, tr, sections, appendices)}
 </main>
 <footer class="wrap end">PraxisLint · {pl.PRODUCT_VERSION} <a href="#top">{tr('Наверх','Back to top')} ↑</a></footer>

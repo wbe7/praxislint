@@ -5,6 +5,10 @@ description: On explicit request, preview a minimal PraxisLint patch to AGENTS.m
 
 # Первичное подключение
 
+**До чтения проекта** проверь область и безопасность входа, включая пути и вывод инструментов. Для SEC-001 используй только заранее очищенные свидетельства. Не запрашивай и не читай секреты, файлы с ними или сырые журналы. Не проверяй ключи. Если данные нельзя отделить безопасно, оставь UNKNOWN и запроси подтверждение владельца без значений. Показывай diff без записи. Меняй только явно согласованный файл инструкций. При конфликте останови правку.
+
+**Before reading project data** check scope and safety, including paths and tool output. For SEC-001 use only pre-sanitized evidence. Never request or read secrets, files containing them or raw logs. Never test keys. If safe separation is impossible, record UNKNOWN and ask the owner for confirmation without values. Preview only unless explicitly asked to edit the agreed instruction file. Leave conflicts untouched.
+
 Соблюдай [границы и уровни](references/policy.md) и [масштаб](references/routing.md). Обследование только для чтения. Не запускай код проекта. «Предложи», «покажи diff» и «как подключить» означают только ответ. Даже при разрешении записи не меняй CI, не устанавливай навыки и не исправляй код. Не проводи попутное ревью.
 
 1. Определи точки запуска и затронутые пути. Прочитай цепочку инструкций от корня и ниже текущего каталога. Учитывай замещение через `AGENTS.override.md`, резервные имена и лимит загрузки. Проверь, что нужные команды, ограничения и документы действительно достижимы. Сверь README, CONTRIBUTING и локальные договорённости. Если активный файл или его охват неясен, ограничься предложением.

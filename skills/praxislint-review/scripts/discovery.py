@@ -252,7 +252,13 @@ def discover(repo, revision, *, registrations=False):
 
 def parser_args(parser):
     parser.add_argument('--registrations',action='store_true',
-                        help='Experimental static hints, including HTML downloads and package commands. Verify every entry.')
+                        help=('Experimental static hints, including HTML downloads, package.json bin '
+                              'and composer.json bin. Inspect npm scripts (start, build) manually '
+                              'without running or copying them. Verify every entry.'))
+    parser.epilog = ('inventory.stats.redacted counts skipped files and filtered candidate events, '
+                     'not unique routes. Even zero does not prove coverage. Compare independent local '
+                     'registrations with the map. Record a verified omission under an opaque path in '
+                     'audit.operations or leave an open gap. Keep sensitive values out.')
     parser.add_argument('repo')
     parser.add_argument('revision', help='Full local commit ID')
 

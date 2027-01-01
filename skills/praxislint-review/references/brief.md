@@ -74,7 +74,36 @@ python3 praxislint.py brief --html < "$out/notes.json" > "$out/brief.html"
 
 В этом `SAMPLE` автор описал решение (`tasks: []`), CLI оформил заметки. Передачу удерживают F2.3 и отсутствие независимой сверки. После снятия блокировок предложение можно передать на согласование (`readyForHandoff=true`, `lane=proposed`). Для начала работ нужно отдельное решение владельца.
 
-Только по запросу добавьте [I–XII](factors.md) в `areas`. Например, описание порта (VII) оставляет открытым вопрос о готовности при запуске (IX). Проверьте первый ответ при холодном старте.
+### Темы по запросу
+
+В `areas` допустимы только 17 кодов каталога. Если попросили отдельно разобрать тему, добавь в корень заметок массив `topics`. Сохрани исходную глубину аудита. Например, для полного запроса по [I–XII](factors.md) перечисли каждый фактор в `items` отдельно по ролям. Римские номера входят в названия пунктов. Для другой темы выбери её собственные пункты.
+
+У темы и каждого пункта укажи `name` и `scope` (объект и условия применимости). В пределах одного списка эта пара уникальна. Для каждого пункта укажи [статус](report.md) в `status`, основание и эффект в `reason`, проверяемый источник в `source` и минимальное действие в `action`. Текст источника можно дополнить ключом уже существующей задачи. CLI не проверяет такие ссылки.
+
+- Для PASS и обоснованного N/A действие можно опустить. Для FAIL и PARTIAL укажи, что исправить или проверить дальше.
+- Для UNKNOWN и SKIPPED источник можно опустить. При UNKNOWN поясни, неизвестно ли само условие применимости или для применимого случая не хватает свидетельства. Для ещё не начатой проверки явно поставь SKIPPED. В обоих случаях назови следующий шаг.
+
+Учебный фрагмент с двумя узкими запросами. Добавь только поле `topics` в заметки той же ревизии.
+
+```jsonc
+{
+  "topics": [
+    {"name": "Запуск сервиса", "scope": "Первый запрос после запуска API", "items": [
+      {"name": "Готовность", "scope": "API принимает запросы сразу после открытия порта", "status": "UNKNOWN",
+       "reason": "Порт описан, но нет результата первого запроса.", "source": "api.md:8",
+       "action": "Сверить первый ответ при холодном старте."}
+    ]},
+    {"name": "Экспорт таблиц", "scope": "Загрузка отчёта в редактор", "items": [
+      {"name": "Разделитель", "scope": "CSV для редактора", "status": "SKIPPED",
+       "reason": "Проверку импорта отложили.", "action": "Открыть пример с запятой внутри поля."},
+      {"name": "Стили", "scope": "Применимость к XLSX неизвестна", "status": "UNKNOWN",
+       "reason": "Перечень форматов недоступен.", "action": "Уточнить, выпускает ли сервис XLSX."}
+    ]}
+  ]
+}
+```
+
+В JSON, Markdown и HTML это заметки автора. Они не создают задач и не влияют на покрытие или допуск к передаче. Сверь список с запросом вручную. CLI не добавляет пропущенные пункты и не вычисляет общую оценку.
 
 ### Статус и передача
 
@@ -163,7 +192,36 @@ Teaching example. Take a strength (`keep`) and a risk (`risks`) from the report.
 
 The author supplied this decision-only `SAMPLE` (`tasks: []`). The CLI rendered the notes. F2.3 and pending independent review block handoff. Once the holds clear, the proposal can go to the owner for consideration (`readyForHandoff=true`, `lane=proposed`). Starting work requires a separate owner decision.
 
-Add [I–XII](factors.md) to `areas` only on request. For example, a documented port (VII) leaves startup readiness (IX) open. Check the first response after a cold start.
+### Requested topics
+
+Only the 17 catalog codes are valid in `areas`. For a requested breakdown, add a top-level `topics` array to the notes and keep the requested review depth. For example, for a full [I–XII](factors.md) request, list each factor by role in `items`. Put the Roman numerals in the item names. Pick the relevant items for any other topic.
+
+Give each topic and item a `name` and `scope` (object and applicability). The pair must be unique within its list. For each item give the [status](report.md), the reason and impact in `reason`, a verifiable `source` and the smallest useful `action`. Source text can also cite an existing task key. The CLI does not verify references.
+
+- PASS and justified N/A can omit the action. For FAIL and PARTIAL describe what to change or check next.
+- UNKNOWN and SKIPPED can omit the source. For UNKNOWN explain whether applicability is uncertain or evidence is missing for an applicable case. Mark unstarted checks SKIPPED explicitly. Give the next check in both cases.
+
+Synthetic fragment for two narrow requests. Add just the `topics` field to notes for the same revision.
+
+```jsonc
+{
+  "topics": [
+    {"name": "Service startup", "scope": "First request after API startup", "items": [
+      {"name": "Readiness", "scope": "API receives traffic as soon as the port opens", "status": "UNKNOWN",
+       "reason": "The port is documented but the first response is unavailable.", "source": "api.md:8",
+       "action": "Check the first response after a cold start."}
+    ]},
+    {"name": "Table export", "scope": "Opening a report in the editor", "items": [
+      {"name": "Delimiter", "scope": "CSV for the editor", "status": "SKIPPED",
+       "reason": "Import testing was deferred.", "action": "Open a sample with a comma inside a field."},
+      {"name": "Styles", "scope": "Applicability to XLSX is unknown", "status": "UNKNOWN",
+       "reason": "The format list is unavailable.", "action": "Ask whether the service exports XLSX."}
+    ]}
+  ]
+}
+```
+
+JSON, Markdown and HTML preserve these reviewer notes. They create no tasks and leave coverage and handoff unchanged. Compare the list with the request manually. The CLI neither fills in omitted items nor assigns an overall rating.
 
 ### From observation to handoff
 

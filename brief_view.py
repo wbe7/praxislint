@@ -85,7 +85,8 @@ def topic_html(data, tr):
         body.append('<div class="record"><h3>' + esc(topic['name']) + '</h3><p>'
                     + esc(topic['scope']) + '</p></div><div class="areas">')
         for item in topic['items']:
-            body.append('<article><h3><code>' + esc(item['status']) + '</code>'
+            status = esc(item['status'])
+            body.append(f'<article data-status="{status}"><h3><code>{status}</code>'
                         + esc(item['name']) + '</h3>' + fields(topic_fields(item, tr)) + '</article>')
         body.append('</div>')
     return ''.join(body) + '</section>'
@@ -235,9 +236,9 @@ def intro(data, tr, sections):
       </div>
       <div class="scope"><p><b>{tr('Границы проверки','Review scope')}</b> · {esc(data['scope'])}</p>
         <nav aria-label="{tr('К проверкам','Review details')}">{links}</nav></div>
-      {example_effect(data, tr)}
-      {('<div class="notice">' + ''.join(decisions) + '</div>') if decisions else ''}
-      {('<div class="context">' + ''.join(context) + '</div>') if context else ''}
+{example_effect(data, tr)}
+{('<div class="notice">' + ''.join(decisions) + '</div>') if decisions else ''}
+{('<div class="context">' + ''.join(context) + '</div>') if context else ''}
     </section>"""
 
 

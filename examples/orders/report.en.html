@@ -30,7 +30,8 @@ h3{font-size:1.12rem;letter-spacing:-.02em}
 p{white-space:pre-wrap}
 a{color:var(--teal);font-weight:600;text-underline-offset:3px;text-decoration-thickness:1px}
 a:hover{text-decoration-thickness:2px}
-a:focus-visible,.control:focus-visible+label{outline:3px solid #f39a24;outline-offset:3px;border-radius:4px}
+a:focus-visible,summary:focus-visible,.control:focus-visible+label{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
+.bar a:focus-visible,.bar .control:focus-visible+label{outline-color:#f9bb65}
 code,pre{font: .89em/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 code{padding:.18em .42em;color:var(--blue);background:var(--sky);border-radius:5px}
 code,dd{max-width:100%}
@@ -55,33 +56,52 @@ fieldset label{font-weight:600;font-size:.81rem;padding:7px 12px;line-height:1.2
 .bar label:hover{background:#345b69}
 .bar :checked+label{color:#112e3d;background:#d7f7ee}
 .summary,.task,.record,.areas,.roadmap,.concerns,.fold,.notice{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius)}
-.summary{margin-top:28px;box-shadow:0 4px 12px #0b273907}
-.strap{border-bottom:1px solid var(--line);padding:16px var(--space);color:var(--sub);font-size:.89rem}
+.summary{margin-top:20px;box-shadow:0 6px 18px #0b273909}
+.strap{border-bottom:1px solid var(--line);padding:12px var(--space);color:var(--sub);font-size:.89rem}
 .state,.revision{display:flex;align-items:center;gap:10px}
-.state strong,.priority{display:inline-block;font:700 .8rem/1.3 var(--mono);letter-spacing:.04em;border-radius:6px;padding:5px 9px;flex:none}
+.state strong,.priority{display:inline-block;max-width:100%;font:700 .8rem/1.3 var(--mono);letter-spacing:.04em;border-radius:6px;padding:5px 9px;flex:none}
 .state strong,.notObserved,.P2 .priority{background:var(--sand);color:var(--amber)}
 .COMPLETE strong,.fixed{background:var(--mint);color:var(--teal)}
 .INCOMPLETE strong,.returned,.P0 .priority,.P1 .priority{background:var(--pink);color:var(--red)}
 .revision{flex-wrap:wrap}
 .revision code{color:var(--ink);font-weight:600;font-size:.87rem;background:var(--soft)}
 .lede,.context,.concerns,.task-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space);padding:var(--space)}
-.lede{grid-template-columns:1.52fr 1fr;align-items:center}
+.lede{grid-template-columns:1.52fr 1fr;align-items:center;padding-block:clamp(20px,2.2vw,30px)}
 .kicker,dt{font-size:.75rem;line-height:1.36;font-weight:720;letter-spacing:.085em;text-transform:uppercase;color:var(--sub)}
 .kicker{display:flex;align-items:center;gap:10px;color:var(--teal);margin-bottom:14px}
 .kicker:before{content:"";display:block;width:24px;height:3px;background:currentColor}
-h1{font-size:clamp(1.8rem,3.1vw,2.7rem);letter-spacing:-.035em;text-wrap:balance;line-height:1.12;white-space:pre-wrap}
+h1{font-size:clamp(1.7rem,3.1vw,2.6rem);letter-spacing:-.035em;text-wrap:balance;line-height:1.12;white-space:pre-wrap}
 h1+.muted{margin-top:12px;font-size:.92rem}
-h1 span{display:block;margin-top:16px;font-size:1.1rem;font-weight:450;line-height:1.5;letter-spacing:-.006em;color:var(--text)}
+h1 span{display:block;margin-top:12px;font-size:1.1rem;font-weight:450;line-height:1.5;letter-spacing:-.006em;color:var(--text)}
 aside{border-radius:12px;background:var(--mint);padding:clamp(18px,2vw,28px);color:var(--ink);align-self:stretch;display:flex;flex-direction:column;justify-content:center}
 aside p{font-size:1.15rem;font-weight:620;line-height:1.44;letter-spacing:-.02em}
-.preview{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:.9rem}
-.preview div+div{margin-top:6px}
-aside a{display:inline-block;margin-top:20px;align-self:flex-start;font-size:.915rem}
-aside a span{margin-left:.28rem}
+aside a{display:inline-block;margin-top:20px;align-self:flex-start;font-size:.93rem;padding:.65em 1em;border-radius:8px;background:var(--teal);color:var(--paper);text-decoration:none}
+aside a:hover{text-decoration:underline}
+aside a span{margin-left:.4em}
+.scope,.trace,.scope nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
+.scope,.effect{border-top:1px solid var(--line);padding:16px var(--space)}
+.scope{background:var(--soft);font-size:.94rem}
+.scope p{flex:1 1 460px}
+.scope nav{gap:6px 16px;font-size:.91rem}
+.scope a,.effect a{display:inline-block;padding-block:4px}
+.effect{padding-block:20px}
+.trace{justify-content:space-between;font-size:.935rem}
+.trace .priority{margin-right:10px;vertical-align:middle}
+.effect dl{display:grid;grid-template-columns:1fr 1fr;gap:var(--space);margin-block:14px 6px}
+.effect dl>div{margin:0;padding-left:14px;border-left:3px solid var(--line)}
+.effect dl>div+div{border-color:var(--amber)}
+.effect dl>div+div dt{color:var(--amber)}
+.effect a{font-size:.94rem}
+.effect p,.task-grid p,.areas p{text-wrap:pretty}
+.summary .notice{margin:0;border-radius:0}
+.summary>:last-child{border-end-start-radius:inherit;border-end-end-radius:inherit}
+.context>div:only-child{grid-column:1/-1}
+.preview h2+p{font-weight:600;color:var(--ink)}
 .context{padding-top:24px;padding-bottom:25px;border-top:1px solid var(--line);font-size:.963rem}
 .context h2,.concerns h2,.notice h2{font-size:1.08rem;letter-spacing:-.02em;margin-bottom:12px;display:flex;align-items:center;gap:9px}
 .context h2:before,.concerns h2:before{content:"";height:10px;width:10px;flex:none;border-radius:50%;background:var(--sub)}
-.context>div:first-child h2:before{background:var(--teal)}
+.context>div:not(.preview) h2:before{background:var(--teal)}
+.context .preview h2:before{background:var(--amber)}
 .context>div+div,.concerns>div+div{border-left:1px solid var(--line);padding-left:var(--space)}
 .notice{margin-top:14px;padding:14px var(--space);font-size:.91rem;background:var(--sand);color:var(--amber);border-color:transparent}
 .notice h2,.notice a,.notice strong{color:inherit}
@@ -145,7 +165,20 @@ dd{margin-top:4px}
 .areas h3{font-size:1rem;line-height:1.42}
 .areas code{display:inline-block;margin-right:10px}
 .areas article+article{border-top:1px solid var(--line)}
-article:target{outline:3px solid var(--teal);border-radius:6px}
+#topics .record{border-radius:var(--radius) var(--radius) 0 0;border-bottom:none;background:var(--soft);padding:16px 24px}
+#topics .record h3{margin-bottom:6px}
+#topics .areas{border-radius:0 0 var(--radius) var(--radius)}
+#topics code{font-weight:700;background:var(--soft);color:var(--sub)}
+#topics [data-status="PASS"] code{background:var(--mint);color:var(--teal)}
+#topics [data-status="FAIL"] code{background:var(--pink);color:var(--red)}
+#topics :is([data-status="PARTIAL"],[data-status="UNKNOWN"]) code{background:var(--sand);color:var(--amber)}
+#topics dl>div+div{margin-top:8px}
+@media screen and (min-width:801px){
+ #topics dl>div{display:grid;grid-template-columns:minmax(0,28%) 1fr;gap:16px;align-items:baseline}
+ #topics dd{margin:0}
+}
+article:target,.record:target,.concerns:target{outline:3px solid var(--teal);outline-offset:2px}
+#coverage{scroll-margin-top:18px}
 .fold{margin-top:10px;border-radius:10px}
 .fold label{display:flex;align-items:center;gap:12px;padding:16px 20px;font-weight:620;color:var(--ink)}
 .fold label:before{content:"+";font:600 1.1rem var(--mono);color:var(--teal)}
@@ -162,12 +195,11 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
  #tasks .task:target{display:block!important}
 }
 @media screen and (max-width:800px){
- .bar nav{order:3;width:100%;justify-content:space-between;gap:10px;padding:4px 0}
+ .bar nav{order:3;width:100%;justify-content:space-between;gap:2px 10px}
  .bar{gap:10px}
  .bar label{padding:8px}
- .wrap{width:94%}
  .summary{margin-top:14px}
- .lede,.context,.concerns,.task-grid,.areas article,.fold dl>div,.record dl>div,.roadmap{grid-template-columns:100%;gap:18px}
+ .effect dl,.lede,.context,.concerns,.task-grid,.areas article,.fold dl>div,.record dl>div,.roadmap{grid-template-columns:100%;gap:18px}
  .context>div+div,.concerns>div+div,.task-grid>div+div,.roadmap article+article{border:0;border-top:1px solid var(--line);padding:18px 0 0}
  .roadmap{padding:18px}
  .roadmap article{padding:0}
@@ -175,7 +207,15 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
  .strap{gap:6px;padding-block:10px}
  .revision{gap:5px}
  .revision code{font-size:.75rem}
- .lede{padding-block:16px}
+ .lede,.scope,.effect,.context{padding-block:16px}
+ .effect dl{gap:12px}
+ .scope nav{gap:3px 16px}
+ .scope a,.effect a,.bar a{padding-block:7px}
+ .bar a{line-height:1.25}
+ .filter label{padding:10px}
+ .trace{gap:8px}
+ h1 span{font-size:1rem}
+ aside p{font-size:1.05rem}
  aside{padding:14px}
  aside a{margin-top:10px}
  .state{flex-wrap:wrap}
@@ -184,7 +224,7 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
  .kicker{margin-bottom:10px}
  .bar label{font-size:.76rem}
  .bar svg{width:clamp(100px,32vw,146px);height:auto}
- .areas article{padding:16px}
+ .areas article,#topics .record{padding:16px}
 }
 @page{margin:15mm}
 @media print{
@@ -193,7 +233,16 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
  .wrap{width:100%}
  .mast{background:white;color:#111}
  .mast svg *{fill:#132831}
- .mast nav,fieldset,.end a,.index,aside a,.notice a,.fold label:before{display:none}
+ .mast nav,fieldset,.end a,.index,aside a,.scope nav,.fold label:before{display:none}
+ .summary .notice a,.effect a{color:inherit;text-decoration:none}
+ .effect a span{display:none}
+ .effect,.scope,.trace,.effect dl{display:block}
+ .trace code{margin-left:8px}
+ .scope,.effect{padding-block:8px}
+ .effect dl{margin-block:6px}
+ .effect dl>div+div{margin-top:6px}
+ .effect,.scope,.preview,.record>summary{break-inside:avoid}
+ details::details-content{content-visibility:visible}
  .bar{min-height:0}
  .summary{margin-top:4px;box-shadow:none}
  h1{font-size:20pt}
@@ -238,7 +287,7 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
  <path d="M157.2 24H163.9V48H157.2Z"/><circle cx="160.55" cy="17" r="3.8"/>
  <path d="M169 48V24H175.4V27.9C176.8 25 179.5 23.5 183 23.5C188.3 23.5 191.6 27 191.6 32.9V48H184.9V34C184.9 30.9 183.3 29.1 180.5 29.1C177.6 29.1 175.7 31.1 175.7 34.3V48Z"/>
  <path d="M197.9 17.8H204.6V24H210V29.3H204.6V39.7C204.6 42.1 205.7 42.9 208.1 42.9L210 42.7V47.9C209.1 48.2 207.5 48.4 205.9 48.4C200.5 48.4 197.9 46.3 197.9 40.9V29.3H194.2V24H197.9Z"/></g></svg>
-  <nav><a href="#tasks">Tasks</a><a href="#roadmap">Roadmap</a><a href="#evidence">Practices</a><a href="#records">Details</a></nav>
+  <nav aria-label="Report sections"><a href="#tasks">Tasks</a><a href="#roadmap">Roadmap</a><a href="#evidence">Practices</a><a href="#records">Details</a></nav>
   <fieldset><legend class="sr">Theme</legend><input class="control" type="radio" name="theme" id="theme-auto" checked><label for="theme-auto">Auto</label><input class="control" type="radio" name="theme" id="theme-light"><label for="theme-light">Light</label><input class="control" type="radio" name="theme" id="theme-dark"><label for="theme-dark">Dark</label></fieldset>
 </div></header>
 <main class="wrap">
@@ -251,27 +300,26 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
         <div><div class="kicker">Key finding</div><h1>Parcel Desk · One order for two units reserved four. <span>A worker restart repeated the write after the first commit. The API had accepted the order only once.</span></h1>
           <p class="muted"><b>Limitations</b> · Prepared evidence in service.txt and delivery.txt. No live systems, load tests, independent review or exhaustive coverage.</p></div>
         <aside><div class="kicker">Suggested first step</div>
-        <p>T1 · Prevent duplicate reservations before adding workers. A faster queue would still repeat the write.</p><div class="preview"><div><b>Suggested deferral</b> · Consider Kubernetes.</div><div><b>Rationale</b> · One team operates two VMs. No evidence ties the duplicate to the scheduler. · delivery.txt:8</div><div><b>Suggested trigger</b> · Reopen ADR-02 after two rollbacks exceed 15 minutes in one quarter.</div></div>
+        <p>T1 · Prevent duplicate reservations before adding workers. A faster queue would still repeat the write.</p>
         <a href="#tasks">View tasks <span aria-hidden="true">↓</span></a></aside>
       </div>
-      <div class="context">
-        <div><h2>What to keep</h2><ul><li><p>The order and its outbox entry commit together. A repeated POST returns the original order ID (service.txt:4–5).</p></li><li><p>Promote the same image and test a real reservation before shifting traffic (delivery.txt:3,9).</p></li></ul></div>
-        <div><h2>Review scope</h2>
-          <p>Synthetic training case. Trace one order from HTTP acceptance to warehouse reservation, then examine deployment and recovery.</p>
-        </div>
-      </div>
+      <div class="scope"><p><b>Review scope</b> · Synthetic training case. Trace one order from HTTP acceptance to warehouse reservation, then examine deployment and recovery.</p>
+        <nav aria-label="Review details"><a href="#concerns">Risks and checks</a><a href="#topics">Selected topics</a><a href="#evidence">By practice area</a></nav></div>
+<div class="effect"><div class="trace"><strong><span class="P1"><b class="priority">P1</b></span>Proposal example · Independent review required</strong><code>service.txt:7</code></div><dl><div><dt>Cause</dt><dd><p>Redelivery generates a fresh primary key.</p></dd></div><div><dt>Consequence</dt><dd><p>A two-unit order holds four units.</p></dd></div></dl><a href="#task-T1">Evidence and acceptance · T1 <span aria-hidden="true">↓</span></a></div>
+
+<div class="context"><div><h2>What to keep</h2><ul><li><p>The order and its outbox entry commit together. A repeated POST returns the original order ID (service.txt:4–5).</p></li><li><p>Promote the same image and test a real reservation before shifting traffic (delivery.txt:3,9).</p></li></ul></div><div class="preview"><h2>Suggested deferral</h2><p>Consider Kubernetes.</p><p><b>Rationale</b> · One team operates two VMs. No evidence ties the duplicate to the scheduler. · delivery.txt:8</p><p><b>Suggested trigger</b> · Reopen ADR-02 after two rollbacks exceed 15 minutes in one quarter.</p></div></div>
     </section>
 
-<section class="concerns">
+<section class="concerns" id="concerns">
  <div><h2>Main risks</h2><ul><li><p>T1 · Confirmed over-reservation after redelivery (service.txt:9).</p></li><li><p>T2 · A stalled order can miss its five-minute target without warning (service.txt:12).</p></li></ul></div>
- <div><h2>Gaps and next checks</h2><ul><li><p>Time a restore and reconcile the outstanding reservations before claiming the two-hour objective.</p></li><li><p>Check production permissions and identifier retention with the service owner.</p></li><li><p>See factors.md for all twelve factors by role. This sample carries no overall compliance score.</p></li></ul></div>
+ <div><h2>Gaps and next checks</h2><ul><li><p>Time a restore and reconcile the outstanding reservations before claiming the two-hour objective.</p></li><li><p>Check production permissions and identifier retention with the service owner.</p></li></ul></div>
 </section>
 
 <section id="tasks"><div class="section-head"><h2>Tasks</h2><fieldset class="filter"><legend class="sr">Priority</legend><input class="control" type="radio" name="priority" id="priority-all" checked><label for="priority-all">All</label><input class="control" type="radio" name="priority" id="priority-P1"><label for="priority-P1">P1</label><input class="control" type="radio" name="priority" id="priority-P2"><label for="priority-P2">P2</label></fieldset></div><p class="muted">Proposals from notes 2 · Independent review is required for proposals from notes. The owner decides.</p><article class="task P1" id="task-T1"><header><strong class="priority">P1</strong><code>T1</code><h3>Reservation worker</h3></header><div class="decision"><b>Proposal</b> · Review · required · Not cleared for handoff</div><div class="task-grid"><div><dl><div><dt>Cause</dt><dd><p>Redelivery generates a fresh primary key.</p></dd></div><div><dt>Consequence</dt><dd><p>A two-unit order holds four units.</p></dd></div><div><dt>Priority rationale</dt><dd><p>The supplied trace reaches the warehouse. Adding consumers increases concurrency without fixing replay.</p></dd></div></dl></div><div><dl><div><dt>Minimal change</dt><dd><p>Reconcile historical duplicates, enforce unique order IDs and return the existing reservation on identical replay. Flag conflicting units.</p></dd></div><div><dt>Acceptance</dt><dd><p>Crash after commit before ACK. Replaying A previously reserved four units. Expect one row with two units after restart.</p></dd></div><div><dt>Counterexample</dt><dd><p>A separate order B for the same product still adds two units.</p></dd></div></dl></div></div><footer><code>service.txt:7</code><p>One reservation per order (service.txt:1).</p></footer></article><article class="task P2" id="task-T2"><header><strong class="priority">P2</strong><code>T2</code><h3>Queue monitoring</h3></header><div class="decision"><b>Proposal</b> · Review · required · Not cleared for handoff</div><div class="task-grid"><div><dl><div><dt>Cause</dt><dd><p>The dashboard counts messages without measuring wait time.</p></dd></div><div><dt>Consequence</dt><dd><p>A single stuck order can age unnoticed.</p></dd></div><div><dt>Priority rationale</dt><dd><p>A gap in detection is confirmed. No missed delivery was observed.</p></dd></div></dl></div><div><dl><div><dt>Minimal change</dt><dd><p>Expose oldest outstanding age and alert at four minutes with a recovery link.</p></dd></div><div><dt>Acceptance</dt><dd><p>Hold one job for four minutes. The current depth stays at one. The new warning fires and clears after completion.</p></dd></div><div><dt>Counterexample</dt><dd><p>A burst of jobs all under one minute old does not trip the age warning.</p></dd></div></dl></div></div><footer><code>service.txt:12</code><p>Warn before the five-minute deadline (service.txt:1,12).</p></footer></article></section>
 
 <section id="roadmap"><h2>Roadmap</h2><div class="roadmap"><article><h3><small>01</small>Now</h3><p>T1 · Prevent duplicate reservations before adding workers. A faster queue would still repeat the write.</p></article><article><h3><small>02</small>Next</h3><ul><li><p>After T1, run the restart case in CI and retain the independent-order control.</p></li><li><p>Add T2 before increasing concurrency. Use the lag signal during the restore drill.</p></li></ul></article><article><h3><small>03</small>Later</h3><div class="deferred"><p><strong>Consider Kubernetes.</strong></p><p>One team operates two VMs. No evidence ties the duplicate to the scheduler.</p><code>delivery.txt:8</code><p><b>Suggested trigger</b> · Reopen ADR-02 after two rollbacks exceed 15 minutes in one quarter.</p></div></article></div></section>
-<section id="evidence"><h2>Practice areas</h2><p class="muted">SKIPPED marks a missing reviewer note. Program sources are separate. No verdict is inferred from prose.</p><nav class="index"><a class="listed" href="#area-ARC" title="Architecture and boundaries">ARC</a><a class="listed" href="#area-DOC" title="Documentation">DOC</a><a class="listed" href="#area-DEV" title="Code and configuration">DEV</a><a class="listed" href="#area-TST" title="Behavior testing">TST</a><a class="listed" href="#area-SEC" title="Security">SEC</a><a class="listed" href="#area-PRV" title="Privacy and data governance">PRV</a><a class="listed" href="#area-API" title="Contracts and integrations">API</a><a class="listed" href="#area-DAT" title="State and recovery">DAT</a><a class="listed" href="#area-REL" title="Reliability">REL</a><a class="listed" href="#area-PERF" title="Performance">PERF</a><a class="listed" href="#area-OBS" title="Observability and SRE">OBS</a><a class="listed" href="#area-DEL" title="Delivery and operations">DEL</a><a class="listed" href="#area-SUP" title="Dependencies and builds">SUP</a><a class="listed" href="#area-OPS" title="Kubernetes and infrastructure">OPS</a><a class="listed" href="#area-UX" title="User journeys">UX</a><a class="listed" href="#area-AI" title="Models, retrieval and inference">AI</a><a class="listed" href="#area-AGT" title="Agent-assisted development">AGT</a></nav><div class="areas"><article id="area-ARC"><h3><code>ARC</code>Architecture and boundaries</h3><div><p>C4 context and container boundaries identify the relay and the warehouse. Preserve the two-VM decision in ADR-02 (service.txt:2–3, delivery.txt:8).</p></div></article><article id="area-DOC"><h3><code>DOC</code>Documentation</h3><div><p>The one-reservation contract is explicit. Add recovery evidence alongside the objective (service.txt:1, delivery.txt:7).</p></div></article><article id="area-DEV"><h3><code>DEV</code>Code and configuration</h3><div><p>The API and background roles use environment settings and replaceable services (delivery.txt:4).</p></div></article><article id="area-TST"><h3><code>TST</code>Behavior testing</h3><div><p>CI covers duplicate POSTs but misses the restart between commit and ACK (service.txt:11).</p></div></article><article id="area-SEC"><h3><code>SEC</code>Security</h3><div><p>Keep tenant isolation on every query and the denial test. Production permissions were outside the sample (service.txt:4,11).</p></div></article><article id="area-PRV"><h3><code>PRV</code>Privacy and data governance</h3><div><p>Bodies are excluded from logs. Retention of stored identifiers remains unknown (delivery.txt:6,10).</p></div></article><article id="area-API"><h3><code>API</code>Contracts and integrations</h3><div><p>GET only reads status. Request identity is scoped to a store (service.txt:4–5,10).</p></div></article><article id="area-DAT"><h3><code>DAT</code>State and recovery</h3><div><p>DAT-001 applies because the warehouse sums every row. A fresh row ID permits a repeated business effect (service.txt:7–9).</p></div></article><article id="area-REL"><h3><code>REL</code>Reliability</h3><div><p>REL-006 applies to delivery after restart. ACK after commit is necessary here but leaves a replay window (service.txt:6–9).</p></div></article><article id="area-PERF"><h3><code>PERF</code>Performance</h3><div><p>No throughput data. Measure the oldest pending order before deciding whether capacity is the constraint (service.txt:12).</p></div></article><article id="area-OBS"><h3><code>OBS</code>Observability and SRE</h3><div><p>OBS-003 applies to the queue. Depth alone cannot distinguish a recent arrival from a stuck job. Carry the request ID into worker logs (delivery.txt:6).</p></div></article><article id="area-DEL"><h3><code>DEL</code>Delivery and operations</h3><div><p>DEL-002 applies at promotion. The reservation probe passed for parcel-1. Keep the rollback path (delivery.txt:9).</p></div></article><article id="area-SUP"><h3><code>SUP</code>Dependencies and builds</h3><div><p>Pinned base and locked dependencies constrain build inputs. No independent provenance check (delivery.txt:2).</p></div></article><article id="area-OPS"><h3><code>OPS</code>Kubernetes and infrastructure</h3><div><p>A two-hour objective and nightly snapshots do not establish recovery time. Request a timed restore and check outstanding orders (delivery.txt:7).</p></div></article><article id="area-UX"><h3><code>UX</code>User journeys</h3><div><p>202 provides a status URL. There is no evidence of how a delayed order is explained to a buyer (service.txt:4).</p></div></article><article id="area-AI"><h3><code>AI</code>Models, retrieval and inference</h3><div><p>Excluded for this flow. The declared inventory contains no model calls (delivery.txt:10).</p></div></article><article id="area-AGT"><h3><code>AGT</code>Agent-assisted development</h3><div><p>No agent deploys this release. Developer tooling was outside the review (delivery.txt:10).</p></div></article></div></section>
+<section id="topics"><h2>Requested topics</h2><p class="muted">Reviewer notes for the listed objects only. Program coverage and handoff decisions are unchanged.</p><div class="record"><h3>Operation replay</h3><p>From order submission to warehouse reservation.</p></div><div class="areas"><article data-status="PASS"><h3><code>PASS</code>Single effect</h3><dl><div><dt>Scope and applicability</dt><dd><p>API on a repeated POST</p></dd></div><div><dt>Reason</dt><dd><p>Repeating the same store request returns the original order ID.</p></dd></div><div><dt>Source</dt><dd><p>service.txt:4–5</p></dd></div></dl></article><article data-status="FAIL"><h3><code>FAIL</code>Single effect</h3><dl><div><dt>Scope and applicability</dt><dd><p>Worker on redelivery after a crash</p></dd></div><div><dt>Reason</dt><dd><p>After restart a second row raised the reservation from two units to four.</p></dd></div><div><dt>Source</dt><dd><p>service.txt:6–9</p></dd></div><div><dt>Next step</dt><dd><p>T1 · Enforce one reservation per order.</p></dd></div></dl></article></div></section><section id="evidence"><h2>Practice areas</h2><p class="muted">SKIPPED marks a missing reviewer note. Program sources are separate. No verdict is inferred from prose.</p><nav class="index" aria-label="Practice areas"><a class="listed" href="#area-ARC" title="Architecture and boundaries">ARC</a><a class="listed" href="#area-DOC" title="Documentation">DOC</a><a class="listed" href="#area-DEV" title="Code and configuration">DEV</a><a class="listed" href="#area-TST" title="Behavior testing">TST</a><a class="listed" href="#area-SEC" title="Security">SEC</a><a class="listed" href="#area-PRV" title="Privacy and data governance">PRV</a><a class="listed" href="#area-API" title="Contracts and integrations">API</a><a class="listed" href="#area-DAT" title="State and recovery">DAT</a><a class="listed" href="#area-REL" title="Reliability">REL</a><a class="listed" href="#area-PERF" title="Performance">PERF</a><a class="listed" href="#area-OBS" title="Observability and SRE">OBS</a><a class="listed" href="#area-DEL" title="Delivery and operations">DEL</a><a class="listed" href="#area-SUP" title="Dependencies and builds">SUP</a><a class="listed" href="#area-OPS" title="Kubernetes and infrastructure">OPS</a><a class="listed" href="#area-UX" title="User journeys">UX</a><a class="listed" href="#area-AI" title="Models, retrieval and inference">AI</a><a class="listed" href="#area-AGT" title="Agent-assisted development">AGT</a></nav><div class="areas"><article id="area-ARC"><h3><code>ARC</code>Architecture and boundaries</h3><div><p>C4 context and container boundaries identify the relay and the warehouse. Preserve the two-VM decision in ADR-02 (service.txt:2–3, delivery.txt:8).</p></div></article><article id="area-DOC"><h3><code>DOC</code>Documentation</h3><div><p>The one-reservation contract is explicit. Add recovery evidence alongside the objective (service.txt:1, delivery.txt:7).</p></div></article><article id="area-DEV"><h3><code>DEV</code>Code and configuration</h3><div><p>The API and background roles use environment settings and replaceable services (delivery.txt:4).</p></div></article><article id="area-TST"><h3><code>TST</code>Behavior testing</h3><div><p>CI covers duplicate POSTs but misses the restart between commit and ACK (service.txt:11).</p></div></article><article id="area-SEC"><h3><code>SEC</code>Security</h3><div><p>Keep tenant isolation on every query and the denial test. Production permissions were outside the sample (service.txt:4,11).</p></div></article><article id="area-PRV"><h3><code>PRV</code>Privacy and data governance</h3><div><p>Bodies are excluded from logs. Retention of stored identifiers remains unknown (delivery.txt:6,10).</p></div></article><article id="area-API"><h3><code>API</code>Contracts and integrations</h3><div><p>GET only reads status. Request identity is scoped to a store (service.txt:4–5,10).</p></div></article><article id="area-DAT"><h3><code>DAT</code>State and recovery</h3><div><p>DAT-001 applies because the warehouse sums every row. A fresh row ID permits a repeated business effect (service.txt:7–9).</p></div></article><article id="area-REL"><h3><code>REL</code>Reliability</h3><div><p>REL-006 applies to delivery after restart. ACK after commit is necessary here but leaves a replay window (service.txt:6–9).</p></div></article><article id="area-PERF"><h3><code>PERF</code>Performance</h3><div><p>No throughput data. Measure the oldest pending order before deciding whether capacity is the constraint (service.txt:12).</p></div></article><article id="area-OBS"><h3><code>OBS</code>Observability and SRE</h3><div><p>OBS-003 applies to the queue. Depth alone cannot distinguish a recent arrival from a stuck job. Carry the request ID into worker logs (delivery.txt:6).</p></div></article><article id="area-DEL"><h3><code>DEL</code>Delivery and operations</h3><div><p>DEL-002 applies at promotion. The reservation probe passed for parcel-1. Keep the rollback path (delivery.txt:9).</p></div></article><article id="area-SUP"><h3><code>SUP</code>Dependencies and builds</h3><div><p>Pinned base and locked dependencies constrain build inputs. No independent provenance check (delivery.txt:2).</p></div></article><article id="area-OPS"><h3><code>OPS</code>Kubernetes and infrastructure</h3><div><p>A two-hour objective and nightly snapshots do not establish recovery time. Request a timed restore and check outstanding orders (delivery.txt:7).</p></div></article><article id="area-UX"><h3><code>UX</code>User journeys</h3><div><p>202 provides a status URL. There is no evidence of how a delayed order is explained to a buyer (service.txt:4).</p></div></article><article id="area-AI"><h3><code>AI</code>Models, retrieval and inference</h3><div><p>Excluded for this flow. The declared inventory contains no model calls (delivery.txt:10).</p></div></article><article id="area-AGT"><h3><code>AGT</code>Agent-assisted development</h3><div><p>No agent deploys this release. Developer tooling was outside the review (delivery.txt:10).</p></div></article></div></section>
 <section id="records"><h2>Evidence and appendices</h2><p class="notice">This sample is unlinked. It omits program coverage and handoff decisions. For a program report supply --program and the original --project if used.</p><div class="fold"><input class="control" id="record-6" type="checkbox" aria-controls="record-6-body"><label for="record-6">Causes and handoff</label><div id="record-6-body"><dl><div><dt>T1 → proposal</dt><dd><p>Reservation worker · service.txt:7 · Redelivery generates a fresh primary key. · A two-unit order holds four units.</p></dd></div><div><dt>T2 → proposal</dt><dd><p>Queue monitoring · service.txt:12 · The dashboard counts messages without measuring wait time. · A single stuck order can age unnoticed.</p></dd></div></dl></div></div><p class="digest">Catalog · SHA-256 <code>afe27de298adfdca83f74109e89dcd2d2191ef9204634d28cec672291a1dca41</code></p></section>
 </main>
-<footer class="wrap end">PraxisLint · 0.9.9 <a href="#top">Back to top ↑</a></footer>
+<footer class="wrap end">PraxisLint · 0.9.10 <a href="#top">Back to top ↑</a></footer>
 </body></html>

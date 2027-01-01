@@ -30,7 +30,8 @@ h3{font-size:1.12rem;letter-spacing:-.02em}
 p{white-space:pre-wrap}
 a{color:var(--teal);font-weight:600;text-underline-offset:3px;text-decoration-thickness:1px}
 a:hover{text-decoration-thickness:2px}
-a:focus-visible,.control:focus-visible+label{outline:3px solid #f39a24;outline-offset:3px;border-radius:4px}
+a:focus-visible,summary:focus-visible,.control:focus-visible+label{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
+.bar a:focus-visible,.bar .control:focus-visible+label{outline-color:#f9bb65}
 code,pre{font: .89em/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 code{padding:.18em .42em;color:var(--blue);background:var(--sky);border-radius:5px}
 code,dd{max-width:100%}
@@ -55,33 +56,52 @@ fieldset label{font-weight:600;font-size:.81rem;padding:7px 12px;line-height:1.2
 .bar label:hover{background:#345b69}
 .bar :checked+label{color:#112e3d;background:#d7f7ee}
 .summary,.task,.record,.areas,.roadmap,.concerns,.fold,.notice{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius)}
-.summary{margin-top:28px;box-shadow:0 4px 12px #0b273907}
-.strap{border-bottom:1px solid var(--line);padding:16px var(--space);color:var(--sub);font-size:.89rem}
+.summary{margin-top:20px;box-shadow:0 6px 18px #0b273909}
+.strap{border-bottom:1px solid var(--line);padding:12px var(--space);color:var(--sub);font-size:.89rem}
 .state,.revision{display:flex;align-items:center;gap:10px}
-.state strong,.priority{display:inline-block;font:700 .8rem/1.3 var(--mono);letter-spacing:.04em;border-radius:6px;padding:5px 9px;flex:none}
+.state strong,.priority{display:inline-block;max-width:100%;font:700 .8rem/1.3 var(--mono);letter-spacing:.04em;border-radius:6px;padding:5px 9px;flex:none}
 .state strong,.notObserved,.P2 .priority{background:var(--sand);color:var(--amber)}
 .COMPLETE strong,.fixed{background:var(--mint);color:var(--teal)}
 .INCOMPLETE strong,.returned,.P0 .priority,.P1 .priority{background:var(--pink);color:var(--red)}
 .revision{flex-wrap:wrap}
 .revision code{color:var(--ink);font-weight:600;font-size:.87rem;background:var(--soft)}
 .lede,.context,.concerns,.task-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space);padding:var(--space)}
-.lede{grid-template-columns:1.52fr 1fr;align-items:center}
+.lede{grid-template-columns:1.52fr 1fr;align-items:center;padding-block:clamp(20px,2.2vw,30px)}
 .kicker,dt{font-size:.75rem;line-height:1.36;font-weight:720;letter-spacing:.085em;text-transform:uppercase;color:var(--sub)}
 .kicker{display:flex;align-items:center;gap:10px;color:var(--teal);margin-bottom:14px}
 .kicker:before{content:"";display:block;width:24px;height:3px;background:currentColor}
-h1{font-size:clamp(1.8rem,3.1vw,2.7rem);letter-spacing:-.035em;text-wrap:balance;line-height:1.12;white-space:pre-wrap}
+h1{font-size:clamp(1.7rem,3.1vw,2.6rem);letter-spacing:-.035em;text-wrap:balance;line-height:1.12;white-space:pre-wrap}
 h1+.muted{margin-top:12px;font-size:.92rem}
-h1 span{display:block;margin-top:16px;font-size:1.1rem;font-weight:450;line-height:1.5;letter-spacing:-.006em;color:var(--text)}
+h1 span{display:block;margin-top:12px;font-size:1.1rem;font-weight:450;line-height:1.5;letter-spacing:-.006em;color:var(--text)}
 aside{border-radius:12px;background:var(--mint);padding:clamp(18px,2vw,28px);color:var(--ink);align-self:stretch;display:flex;flex-direction:column;justify-content:center}
 aside p{font-size:1.15rem;font-weight:620;line-height:1.44;letter-spacing:-.02em}
-.preview{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:.9rem}
-.preview div+div{margin-top:6px}
-aside a{display:inline-block;margin-top:20px;align-self:flex-start;font-size:.915rem}
-aside a span{margin-left:.28rem}
+aside a{display:inline-block;margin-top:20px;align-self:flex-start;font-size:.93rem;padding:.65em 1em;border-radius:8px;background:var(--teal);color:var(--paper);text-decoration:none}
+aside a:hover{text-decoration:underline}
+aside a span{margin-left:.4em}
+.scope,.trace,.scope nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
+.scope,.effect{border-top:1px solid var(--line);padding:16px var(--space)}
+.scope{background:var(--soft);font-size:.94rem}
+.scope p{flex:1 1 460px}
+.scope nav{gap:6px 16px;font-size:.91rem}
+.scope a,.effect a{display:inline-block;padding-block:4px}
+.effect{padding-block:20px}
+.trace{justify-content:space-between;font-size:.935rem}
+.trace .priority{margin-right:10px;vertical-align:middle}
+.effect dl{display:grid;grid-template-columns:1fr 1fr;gap:var(--space);margin-block:14px 6px}
+.effect dl>div{margin:0;padding-left:14px;border-left:3px solid var(--line)}
+.effect dl>div+div{border-color:var(--amber)}
+.effect dl>div+div dt{color:var(--amber)}
+.effect a{font-size:.94rem}
+.effect p,.task-grid p,.areas p{text-wrap:pretty}
+.summary .notice{margin:0;border-radius:0}
+.summary>:last-child{border-end-start-radius:inherit;border-end-end-radius:inherit}
+.context>div:only-child{grid-column:1/-1}
+.preview h2+p{font-weight:600;color:var(--ink)}
 .context{padding-top:24px;padding-bottom:25px;border-top:1px solid var(--line);font-size:.963rem}
 .context h2,.concerns h2,.notice h2{font-size:1.08rem;letter-spacing:-.02em;margin-bottom:12px;display:flex;align-items:center;gap:9px}
 .context h2:before,.concerns h2:before{content:"";height:10px;width:10px;flex:none;border-radius:50%;background:var(--sub)}
-.context>div:first-child h2:before{background:var(--teal)}
+.context>div:not(.preview) h2:before{background:var(--teal)}
+.context .preview h2:before{background:var(--amber)}
 .context>div+div,.concerns>div+div{border-left:1px solid var(--line);padding-left:var(--space)}
 .notice{margin-top:14px;padding:14px var(--space);font-size:.91rem;background:var(--sand);color:var(--amber);border-color:transparent}
 .notice h2,.notice a,.notice strong{color:inherit}
@@ -145,7 +165,20 @@ dd{margin-top:4px}
 .areas h3{font-size:1rem;line-height:1.42}
 .areas code{display:inline-block;margin-right:10px}
 .areas article+article{border-top:1px solid var(--line)}
-article:target{outline:3px solid var(--teal);border-radius:6px}
+#topics .record{border-radius:var(--radius) var(--radius) 0 0;border-bottom:none;background:var(--soft);padding:16px 24px}
+#topics .record h3{margin-bottom:6px}
+#topics .areas{border-radius:0 0 var(--radius) var(--radius)}
+#topics code{font-weight:700;background:var(--soft);color:var(--sub)}
+#topics [data-status="PASS"] code{background:var(--mint);color:var(--teal)}
+#topics [data-status="FAIL"] code{background:var(--pink);color:var(--red)}
+#topics :is([data-status="PARTIAL"],[data-status="UNKNOWN"]) code{background:var(--sand);color:var(--amber)}
+#topics dl>div+div{margin-top:8px}
+@media screen and (min-width:801px){
+ #topics dl>div{display:grid;grid-template-columns:minmax(0,28%) 1fr;gap:16px;align-items:baseline}
+ #topics dd{margin:0}
+}
+article:target,.record:target,.concerns:target{outline:3px solid var(--teal);outline-offset:2px}
+#coverage{scroll-margin-top:18px}
 .fold{margin-top:10px;border-radius:10px}
 .fold label{display:flex;align-items:center;gap:12px;padding:16px 20px;font-weight:620;color:var(--ink)}
 .fold label:before{content:"+";font:600 1.1rem var(--mono);color:var(--teal)}
@@ -162,12 +195,11 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
  #tasks .task:target{display:block!important}
 }
 @media screen and (max-width:800px){
- .bar nav{order:3;width:100%;justify-content:space-between;gap:10px;padding:4px 0}
+ .bar nav{order:3;width:100%;justify-content:space-between;gap:2px 10px}
  .bar{gap:10px}
  .bar label{padding:8px}
- .wrap{width:94%}
  .summary{margin-top:14px}
- .lede,.context,.concerns,.task-grid,.areas article,.fold dl>div,.record dl>div,.roadmap{grid-template-columns:100%;gap:18px}
+ .effect dl,.lede,.context,.concerns,.task-grid,.areas article,.fold dl>div,.record dl>div,.roadmap{grid-template-columns:100%;gap:18px}
  .context>div+div,.concerns>div+div,.task-grid>div+div,.roadmap article+article{border:0;border-top:1px solid var(--line);padding:18px 0 0}
  .roadmap{padding:18px}
  .roadmap article{padding:0}
@@ -175,7 +207,15 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
  .strap{gap:6px;padding-block:10px}
  .revision{gap:5px}
  .revision code{font-size:.75rem}
- .lede{padding-block:16px}
+ .lede,.scope,.effect,.context{padding-block:16px}
+ .effect dl{gap:12px}
+ .scope nav{gap:3px 16px}
+ .scope a,.effect a,.bar a{padding-block:7px}
+ .bar a{line-height:1.25}
+ .filter label{padding:10px}
+ .trace{gap:8px}
+ h1 span{font-size:1rem}
+ aside p{font-size:1.05rem}
  aside{padding:14px}
  aside a{margin-top:10px}
  .state{flex-wrap:wrap}
@@ -184,7 +224,7 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
  .kicker{margin-bottom:10px}
  .bar label{font-size:.76rem}
  .bar svg{width:clamp(100px,32vw,146px);height:auto}
- .areas article{padding:16px}
+ .areas article,#topics .record{padding:16px}
 }
 @page{margin:15mm}
 @media print{
@@ -193,7 +233,16 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
  .wrap{width:100%}
  .mast{background:white;color:#111}
  .mast svg *{fill:#132831}
- .mast nav,fieldset,.end a,.index,aside a,.notice a,.fold label:before{display:none}
+ .mast nav,fieldset,.end a,.index,aside a,.scope nav,.fold label:before{display:none}
+ .summary .notice a,.effect a{color:inherit;text-decoration:none}
+ .effect a span{display:none}
+ .effect,.scope,.trace,.effect dl{display:block}
+ .trace code{margin-left:8px}
+ .scope,.effect{padding-block:8px}
+ .effect dl{margin-block:6px}
+ .effect dl>div+div{margin-top:6px}
+ .effect,.scope,.preview,.record>summary{break-inside:avoid}
+ details::details-content{content-visibility:visible}
  .bar{min-height:0}
  .summary{margin-top:4px;box-shadow:none}
  h1{font-size:20pt}
@@ -238,7 +287,7 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
  <path d="M157.2 24H163.9V48H157.2Z"/><circle cx="160.55" cy="17" r="3.8"/>
  <path d="M169 48V24H175.4V27.9C176.8 25 179.5 23.5 183 23.5C188.3 23.5 191.6 27 191.6 32.9V48H184.9V34C184.9 30.9 183.3 29.1 180.5 29.1C177.6 29.1 175.7 31.1 175.7 34.3V48Z"/>
  <path d="M197.9 17.8H204.6V24H210V29.3H204.6V39.7C204.6 42.1 205.7 42.9 208.1 42.9L210 42.7V47.9C209.1 48.2 207.5 48.4 205.9 48.4C200.5 48.4 197.9 46.3 197.9 40.9V29.3H194.2V24H197.9Z"/></g></svg>
-  <nav><a href="#tasks">Задачи</a><a href="#roadmap">План</a><a href="#evidence">Практики</a><a href="#records">Детали</a></nav>
+  <nav aria-label="Разделы отчёта"><a href="#tasks">Задачи</a><a href="#roadmap">План</a><a href="#evidence">Практики</a><a href="#records">Детали</a></nav>
   <fieldset><legend class="sr">Тема</legend><input class="control" type="radio" name="theme" id="theme-auto" checked><label for="theme-auto">Авто</label><input class="control" type="radio" name="theme" id="theme-light"><label for="theme-light">Светлая</label><input class="control" type="radio" name="theme" id="theme-dark"><label for="theme-dark">Тёмная</label></fieldset>
 </div></header>
 <main class="wrap">
@@ -251,27 +300,26 @@ article:target{outline:3px solid var(--teal);border-radius:6px}
         <div><div class="kicker">Главный вывод</div><h1>Parcel Desk · Заказали две единицы, склад зарезервировал четыре. <span>После перезапуска обработчик повторил уже подтверждённую в БД запись. API принял заказ один раз.</span></h1>
           <p class="muted"><b>Ограничения</b> · Синтетические данные из service.txt и delivery.txt. Без доступа к среде, нагрузочных испытаний, независимой сверки и полного прохода по каталогу.</p></div>
         <aside><div class="kicker">Первый шаг автора</div>
-        <p>T1 · Исключить двойной резерв до добавления обработчиков. Ускорение очереди не исключит повтор записи.</p><div class="preview"><div><b>Автор предлагает отложить</b> · Рассмотреть Kubernetes.</div><div><b>Обоснование</b> · Одна команда обслуживает две ВМ. Причина дубля находится в записи резерва. · delivery.txt:8</div><div><b>Сигнал автора</b> · Пересмотреть ADR-02, если два отката за квартал займут больше 15 минут каждый.</div></div>
+        <p>T1 · Исключить двойной резерв до добавления обработчиков. Ускорение очереди не исключит повтор записи.</p>
         <a href="#tasks">Перейти к задачам <span aria-hidden="true">↓</span></a></aside>
       </div>
-      <div class="context">
-        <div><h2>Что сохранить</h2><ul><li><p>Заказ и запись о событии сохраняются в одной транзакции. Повторный POST возвращает исходный ID (service.txt:4–5).</p></li><li><p>Между средами переносят один образ. До переключения трафика проверяют создание резерва (delivery.txt:3,9).</p></li></ul></div>
-        <div><h2>Границы проверки</h2>
-          <p>Учебный пример. Проверяем путь от HTTP-запроса до резерва на складе, выпуск и восстановление.</p>
-        </div>
-      </div>
+      <div class="scope"><p><b>Границы проверки</b> · Учебный пример. Проверяем путь от HTTP-запроса до резерва на складе, выпуск и восстановление.</p>
+        <nav aria-label="К проверкам"><a href="#concerns">Риски и проверки</a><a href="#topics">Выбранные темы</a><a href="#evidence">По направлениям</a></nav></div>
+<div class="effect"><div class="trace"><strong><span class="P1"><b class="priority">P1</b></span>Пример предложения · Нужна независимая сверка</strong><code>service.txt:7</code></div><dl><div><dt>Причина</dt><dd><p>Повторная доставка создаёт новый первичный ключ.</p></dd></div><div><dt>Последствие</dt><dd><p>Вместо двух единиц недоступны четыре.</p></dd></div></dl><a href="#task-T1">Основание и приёмка · T1 <span aria-hidden="true">↓</span></a></div>
+
+<div class="context"><div><h2>Что сохранить</h2><ul><li><p>Заказ и запись о событии сохраняются в одной транзакции. Повторный POST возвращает исходный ID (service.txt:4–5).</p></li><li><p>Между средами переносят один образ. До переключения трафика проверяют создание резерва (delivery.txt:3,9).</p></li></ul></div><div class="preview"><h2>Автор предлагает отложить</h2><p>Рассмотреть Kubernetes.</p><p><b>Обоснование</b> · Одна команда обслуживает две ВМ. Причина дубля находится в записи резерва. · delivery.txt:8</p><p><b>Сигнал автора</b> · Пересмотреть ADR-02, если два отката за квартал займут больше 15 минут каждый.</p></div></div>
     </section>
 
-<section class="concerns">
+<section class="concerns" id="concerns">
  <div><h2>Главные риски</h2><ul><li><p>T1 · Повтор доставки уже привёл к лишнему резерву в учебной трассе (service.txt:9).</p></li><li><p>T2 · Зависший заказ может выйти за лимит в пять минут без предупреждения (service.txt:12).</p></li></ul></div>
- <div><h2>Пробелы и следующие проверки</h2><ul><li><p>Замерить восстановление и сверить незавершённые резервы, прежде чем обещать два часа.</p></li><li><p>Запросить действующие права и сроки хранения идентификаторов.</p></li><li><p>Разбор Twelve-Factor App по ролям приведён в factors.md. Общая оценка соответствия не выставлялась.</p></li></ul></div>
+ <div><h2>Пробелы и следующие проверки</h2><ul><li><p>Замерить восстановление и сверить незавершённые резервы, прежде чем обещать два часа.</p></li><li><p>Запросить действующие права и сроки хранения идентификаторов.</p></li></ul></div>
 </section>
 
 <section id="tasks"><div class="section-head"><h2>Задачи</h2><fieldset class="filter"><legend class="sr">Приоритет</legend><input class="control" type="radio" name="priority" id="priority-all" checked><label for="priority-all">Все</label><input class="control" type="radio" name="priority" id="priority-P1"><label for="priority-P1">P1</label><input class="control" type="radio" name="priority" id="priority-P2"><label for="priority-P2">P2</label></fieldset></div><p class="muted">Предложения из заметок 2 · Предложения из заметок требуют независимой проверки. Решение за владельцем.</p><article class="task P1" id="task-T1"><header><strong class="priority">P1</strong><code>T1</code><h3>Обработчик резерва</h3></header><div class="decision"><b>Предложение</b> · Сверка · требуется · Нет допуска к передаче</div><div class="task-grid"><div><dl><div><dt>Причина</dt><dd><p>Повторная доставка создаёт новый первичный ключ.</p></dd></div><div><dt>Последствие</dt><dd><p>Вместо двух единиц недоступны четыре.</p></dd></div><div><dt>Почему такой приоритет</dt><dd><p>Трасса подтверждает влияние на склад. Увеличение числа потребителей не устраняет повтор.</p></dd></div></dl></div><div><dl><div><dt>Изменение</dt><dd><p>Сверить дубли, ввести уникальность заказа и возвращать прежний резерв при совпадении количества. Расхождения направить на сверку.</p></dd></div><div><dt>Приёмка</dt><dd><p>Остановить процесс после записи до подтверждения. До исправления повтор A резервирует четыре единицы, после него остаётся одна строка на две.</p></dd></div><div><dt>Контроль</dt><dd><p>Отдельный заказ B того же товара добавляет ещё две единицы.</p></dd></div></dl></div></div><footer><code>service.txt:7</code><p>Один резерв на заказ (service.txt:1).</p></footer></article><article class="task P2" id="task-T2"><header><strong class="priority">P2</strong><code>T2</code><h3>Мониторинг очереди</h3></header><div class="decision"><b>Предложение</b> · Сверка · требуется · Нет допуска к передаче</div><div class="task-grid"><div><dl><div><dt>Причина</dt><dd><p>На панели видно количество заявок без времени ожидания.</p></dd></div><div><dt>Последствие</dt><dd><p>Один зависший заказ может остаться незамеченным.</p></dd></div><div><dt>Почему такой приоритет</dt><dd><p>Пробел мониторинга подтверждён. Просрочку в этой выборке не наблюдали.</p></dd></div></dl></div><div><dl><div><dt>Изменение</dt><dd><p>Показывать возраст старейшей заявки. На четвёртой минуте предупредить и дать ссылку на инструкцию.</p></dd></div><div><dt>Приёмка</dt><dd><p>Задержать одну заявку на четыре минуты. Сейчас глубина остаётся равной единице. После правки приходит сигнал, который снимается при завершении.</p></dd></div><div><dt>Контроль</dt><dd><p>Всплеск свежих заявок возрастом до минуты не вызывает этот сигнал.</p></dd></div></dl></div></div><footer><code>service.txt:12</code><p>Предупредить до истечения пяти минут (service.txt:1,12).</p></footer></article></section>
 
 <section id="roadmap"><h2>Дорожная карта</h2><div class="roadmap"><article><h3><small>01</small>Сейчас</h3><p>T1 · Исключить двойной резерв до добавления обработчиков. Ускорение очереди не исключит повтор записи.</p></article><article><h3><small>02</small>Затем</h3><ul><li><p>После T1 включить сценарий перезапуска в CI вместе с контрольным заказом.</p></li><li><p>Ввести T2 до наращивания параллелизма. Использовать сигнал при учениях по восстановлению.</p></li></ul></article><article><h3><small>03</small>Отложить</h3><div class="deferred"><p><strong>Рассмотреть Kubernetes.</strong></p><p>Одна команда обслуживает две ВМ. Причина дубля находится в записи резерва.</p><code>delivery.txt:8</code><p><b>Сигнал автора</b> · Пересмотреть ADR-02, если два отката за квартал займут больше 15 минут каждый.</p></div></article></div></section>
-<section id="evidence"><h2>Направления практик</h2><p class="muted">SKIPPED обозначает пропуск в заметках проверяющего. Источники программы показаны отдельно. Статус по тексту не вычисляется.</p><nav class="index"><a class="listed" href="#area-ARC" title="Архитектура и границы">ARC</a><a class="listed" href="#area-DOC" title="Документация">DOC</a><a class="listed" href="#area-DEV" title="Код и настройки">DEV</a><a class="listed" href="#area-TST" title="Проверка поведения">TST</a><a class="listed" href="#area-SEC" title="Безопасность">SEC</a><a class="listed" href="#area-PRV" title="Приватность и управление данными">PRV</a><a class="listed" href="#area-API" title="Контракты и интеграции">API</a><a class="listed" href="#area-DAT" title="Состояние и восстановление">DAT</a><a class="listed" href="#area-REL" title="Надёжность">REL</a><a class="listed" href="#area-PERF" title="Производительность">PERF</a><a class="listed" href="#area-OBS" title="Наблюдаемость и SRE">OBS</a><a class="listed" href="#area-DEL" title="Поставка и эксплуатация">DEL</a><a class="listed" href="#area-SUP" title="Зависимости и сборка">SUP</a><a class="listed" href="#area-OPS" title="Kubernetes и инфраструктура">OPS</a><a class="listed" href="#area-UX" title="Пользовательские сценарии">UX</a><a class="listed" href="#area-AI" title="Модели, поиск и инференс">AI</a><a class="listed" href="#area-AGT" title="Разработка с агентами">AGT</a></nav><div class="areas"><article id="area-ARC"><h3><code>ARC</code>Архитектура и границы</h3><div><p>Схемы контекста и контейнеров C4 показывают посредника и склад. Сохранить решение о двух ВМ из ADR-02 (service.txt:2–3, delivery.txt:8).</p></div></article><article id="area-DOC"><h3><code>DOC</code>Документация</h3><div><p>Правило одного резерва явно записано. Рядом с целью восстановления стоит хранить протокол учений (service.txt:1, delivery.txt:7).</p></div></article><article id="area-DEV"><h3><code>DEV</code>Код и настройки</h3><div><p>API и фоновые процессы читают настройки из окружения. Базу и брокер можно заменить (delivery.txt:4).</p></div></article><article id="area-TST"><h3><code>TST</code>Проверка поведения</h3><div><p>CI проверяет повтор POST. Сбой между записью и подтверждением сообщения не проверяют (service.txt:11).</p></div></article><article id="area-SEC"><h3><code>SEC</code>Безопасность</h3><div><p>Сохранить разграничение магазинов и тест отказа. Реальные права в среде не проверены (service.txt:4,11).</p></div></article><article id="area-PRV"><h3><code>PRV</code>Приватность и управление данными</h3><div><p>Тела запросов не попадают в журналы. Срок хранения идентификаторов неизвестен (delivery.txt:6,10).</p></div></article><article id="area-API"><h3><code>API</code>Контракты и интеграции</h3><div><p>GET только читает статус. Ключ запроса учитывает магазин (service.txt:4–5,10).</p></div></article><article id="area-DAT"><h3><code>DAT</code>Состояние и восстановление</h3><div><p>DAT-001 применимо, потому что склад суммирует все строки. Новый ID строки допускает повторный эффект для того же заказа (service.txt:7–9).</p></div></article><article id="area-REL"><h3><code>REL</code>Надёжность</h3><div><p>REL-006 применимо при повторной доставке после сбоя. Между фиксацией транзакции и подтверждением сообщения возможен перезапуск (service.txt:6–9).</p></div></article><article id="area-PERF"><h3><code>PERF</code>Производительность</h3><div><p>Нет замеров нагрузки. Перед наращиванием мощности измерить возраст самой старой незавершённой заявки (service.txt:12).</p></div></article><article id="area-OBS"><h3><code>OBS</code>Наблюдаемость и SRE</h3><div><p>OBS-003 применимо к очереди. Глубина не отличает свежий заказ от зависшего. В журналах обработчика нужен ID запроса (delivery.txt:6).</p></div></article><article id="area-DEL"><h3><code>DEL</code>Поставка и эксплуатация</h3><div><p>DEL-002 применимо при выпуске. Для parcel-1 проверка резерва пройдена. Сохранить возможность отката (delivery.txt:9).</p></div></article><article id="area-SUP"><h3><code>SUP</code>Зависимости и сборка</h3><div><p>Базовый образ и зависимости закреплены. Происхождение сборки отдельно не проверяли (delivery.txt:2).</p></div></article><article id="area-OPS"><h3><code>OPS</code>Kubernetes и инфраструктура</h3><div><p>Ночные копии и целевые два часа не доказывают время восстановления. Нужны замер и сверка незавершённых заказов (delivery.txt:7).</p></div></article><article id="area-UX"><h3><code>UX</code>Пользовательские сценарии</h3><div><p>Ответ 202 содержит адрес статуса. Неизвестно, как покупателю объясняют задержку (service.txt:4).</p></div></article><article id="area-AI"><h3><code>AI</code>Модели, поиск и инференс</h3><div><p>К этому пути не относится. В описании системы нет вызовов моделей (delivery.txt:10).</p></div></article><article id="area-AGT"><h3><code>AGT</code>Разработка с агентами</h3><div><p>Агенты не участвуют в поставке. Инструменты разработчиков за пределами выборки (delivery.txt:10).</p></div></article></div></section>
+<section id="topics"><h2>Темы по запросу</h2><p class="muted">Выводы автора по указанным объектам. Они не меняют покрытие программы и допуск к передаче.</p><div class="record"><h3>Повтор операции</h3><p>От приёма заказа до резерва на складе.</p></div><div class="areas"><article data-status="PASS"><h3><code>PASS</code>Один эффект</h3><dl><div><dt>Объект и применимость</dt><dd><p>API при повторном POST</p></dd></div><div><dt>Основание</dt><dd><p>Одинаковый запрос магазина возвращает прежний номер заказа.</p></dd></div><div><dt>Источник</dt><dd><p>service.txt:4–5</p></dd></div></dl></article><article data-status="FAIL"><h3><code>FAIL</code>Один эффект</h3><dl><div><dt>Объект и применимость</dt><dd><p>Обработчик при повторной доставке после сбоя</p></dd></div><div><dt>Основание</dt><dd><p>После перезапуска вторая запись увеличила резерв с двух единиц до четырёх.</p></dd></div><div><dt>Источник</dt><dd><p>service.txt:6–9</p></dd></div><div><dt>Следующий шаг</dt><dd><p>T1 · Проверять уникальность резерва по заказу.</p></dd></div></dl></article></div></section><section id="evidence"><h2>Направления практик</h2><p class="muted">SKIPPED обозначает пропуск в заметках проверяющего. Источники программы показаны отдельно. Статус по тексту не вычисляется.</p><nav class="index" aria-label="Направления практик"><a class="listed" href="#area-ARC" title="Архитектура и границы">ARC</a><a class="listed" href="#area-DOC" title="Документация">DOC</a><a class="listed" href="#area-DEV" title="Код и настройки">DEV</a><a class="listed" href="#area-TST" title="Проверка поведения">TST</a><a class="listed" href="#area-SEC" title="Безопасность">SEC</a><a class="listed" href="#area-PRV" title="Приватность и управление данными">PRV</a><a class="listed" href="#area-API" title="Контракты и интеграции">API</a><a class="listed" href="#area-DAT" title="Состояние и восстановление">DAT</a><a class="listed" href="#area-REL" title="Надёжность">REL</a><a class="listed" href="#area-PERF" title="Производительность">PERF</a><a class="listed" href="#area-OBS" title="Наблюдаемость и SRE">OBS</a><a class="listed" href="#area-DEL" title="Поставка и эксплуатация">DEL</a><a class="listed" href="#area-SUP" title="Зависимости и сборка">SUP</a><a class="listed" href="#area-OPS" title="Kubernetes и инфраструктура">OPS</a><a class="listed" href="#area-UX" title="Пользовательские сценарии">UX</a><a class="listed" href="#area-AI" title="Модели, поиск и инференс">AI</a><a class="listed" href="#area-AGT" title="Разработка с агентами">AGT</a></nav><div class="areas"><article id="area-ARC"><h3><code>ARC</code>Архитектура и границы</h3><div><p>Схемы контекста и контейнеров C4 показывают посредника и склад. Сохранить решение о двух ВМ из ADR-02 (service.txt:2–3, delivery.txt:8).</p></div></article><article id="area-DOC"><h3><code>DOC</code>Документация</h3><div><p>Правило одного резерва явно записано. Рядом с целью восстановления стоит хранить протокол учений (service.txt:1, delivery.txt:7).</p></div></article><article id="area-DEV"><h3><code>DEV</code>Код и настройки</h3><div><p>API и фоновые процессы читают настройки из окружения. Базу и брокер можно заменить (delivery.txt:4).</p></div></article><article id="area-TST"><h3><code>TST</code>Проверка поведения</h3><div><p>CI проверяет повтор POST. Сбой между записью и подтверждением сообщения не проверяют (service.txt:11).</p></div></article><article id="area-SEC"><h3><code>SEC</code>Безопасность</h3><div><p>Сохранить разграничение магазинов и тест отказа. Реальные права в среде не проверены (service.txt:4,11).</p></div></article><article id="area-PRV"><h3><code>PRV</code>Приватность и управление данными</h3><div><p>Тела запросов не попадают в журналы. Срок хранения идентификаторов неизвестен (delivery.txt:6,10).</p></div></article><article id="area-API"><h3><code>API</code>Контракты и интеграции</h3><div><p>GET только читает статус. Ключ запроса учитывает магазин (service.txt:4–5,10).</p></div></article><article id="area-DAT"><h3><code>DAT</code>Состояние и восстановление</h3><div><p>DAT-001 применимо, потому что склад суммирует все строки. Новый ID строки допускает повторный эффект для того же заказа (service.txt:7–9).</p></div></article><article id="area-REL"><h3><code>REL</code>Надёжность</h3><div><p>REL-006 применимо при повторной доставке после сбоя. Между фиксацией транзакции и подтверждением сообщения возможен перезапуск (service.txt:6–9).</p></div></article><article id="area-PERF"><h3><code>PERF</code>Производительность</h3><div><p>Нет замеров нагрузки. Перед наращиванием мощности измерить возраст самой старой незавершённой заявки (service.txt:12).</p></div></article><article id="area-OBS"><h3><code>OBS</code>Наблюдаемость и SRE</h3><div><p>OBS-003 применимо к очереди. Глубина не отличает свежий заказ от зависшего. В журналах обработчика нужен ID запроса (delivery.txt:6).</p></div></article><article id="area-DEL"><h3><code>DEL</code>Поставка и эксплуатация</h3><div><p>DEL-002 применимо при выпуске. Для parcel-1 проверка резерва пройдена. Сохранить возможность отката (delivery.txt:9).</p></div></article><article id="area-SUP"><h3><code>SUP</code>Зависимости и сборка</h3><div><p>Базовый образ и зависимости закреплены. Происхождение сборки отдельно не проверяли (delivery.txt:2).</p></div></article><article id="area-OPS"><h3><code>OPS</code>Kubernetes и инфраструктура</h3><div><p>Ночные копии и целевые два часа не доказывают время восстановления. Нужны замер и сверка незавершённых заказов (delivery.txt:7).</p></div></article><article id="area-UX"><h3><code>UX</code>Пользовательские сценарии</h3><div><p>Ответ 202 содержит адрес статуса. Неизвестно, как покупателю объясняют задержку (service.txt:4).</p></div></article><article id="area-AI"><h3><code>AI</code>Модели, поиск и инференс</h3><div><p>К этому пути не относится. В описании системы нет вызовов моделей (delivery.txt:10).</p></div></article><article id="area-AGT"><h3><code>AGT</code>Разработка с агентами</h3><div><p>Агенты не участвуют в поставке. Инструменты разработчиков за пределами выборки (delivery.txt:10).</p></div></article></div></section>
 <section id="records"><h2>Основания и приложения</h2><p class="notice">Выборка не связана с программой. В ней нет данных о покрытии программы и допуске к передаче. Для отчёта по программе укажите --program и исходный --project, если он использовался.</p><div class="fold"><input class="control" id="record-6" type="checkbox" aria-controls="record-6-body"><label for="record-6">Причины и передача</label><div id="record-6-body"><dl><div><dt>T1 → proposal</dt><dd><p>Обработчик резерва · service.txt:7 · Повторная доставка создаёт новый первичный ключ. · Вместо двух единиц недоступны четыре.</p></dd></div><div><dt>T2 → proposal</dt><dd><p>Мониторинг очереди · service.txt:12 · На панели видно количество заявок без времени ожидания. · Один зависший заказ может остаться незамеченным.</p></dd></div></dl></div></div><p class="digest">Каталог · SHA-256 <code>afe27de298adfdca83f74109e89dcd2d2191ef9204634d28cec672291a1dca41</code></p></section>
 </main>
-<footer class="wrap end">PraxisLint · 0.9.9 <a href="#top">Наверх ↑</a></footer>
+<footer class="wrap end">PraxisLint · 0.9.10 <a href="#top">Наверх ↑</a></footer>
 </body></html>
