@@ -156,7 +156,9 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=N
         run('install', '--agent', 'codex', entry=old)
         assert marker.read_bytes() == b'PraxisLint 0.9.1\n'
         assert 'ARC-001' in run('explain', 'ARC-001', entry=runner)
-        baseline = json.loads(run('brief', data=source, entry=runner))
+        # Compare the same original notes across versions, before topics existed.
+        legacy = (old.parent / 'examples/orders/notes.ru.json').read_bytes()
+        baseline = json.loads(run('brief', data=legacy, entry=runner))
         model = (old.parent / 'examples/exhaustive.json').read_bytes()
         paused = run('program', '--pause', data=run(
             'program', '--mode', 'exhaustive', data=model, entry=old).encode(), entry=old).encode()
@@ -186,8 +188,8 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=N
         assert 'Both skills match 0.9.10' in run('doctor')
         assert marker.read_bytes() == b'PraxisLint 0.9.10\n'
         assert 'ARC-001' in run('explain', 'ARC-001', entry=runner)
-        assert json.loads(run('brief', data=source, entry=runner)) == baseline
-        assert 'id="tasks"' in run('brief', '--html', data=source, entry=runner)
+        assert json.loads(run('brief', data=legacy, entry=runner)) == baseline
+        assert 'id="tasks"' in run('brief', '--html', data=legacy, entry=runner)
         before = snapshot()
         run('update')
         assert snapshot() == before
