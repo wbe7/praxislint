@@ -1,4 +1,22 @@
-# PraxisLint v0.9.10
+# PraxisLint v0.9.11
+
+[Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.11) · [Skills CLI](docs/skills.md#maintenance) · [ZIP](docs/start.md#maintenance)
+
+## Повторная проверка
+
+- [Quick из ZIP](docs/quick.md) можно запустить без установки. Для структурированного `quick --report` теперь обязательно сравнение по каждому FAIL. Если новизна не установлена, опишите пробел и укажите `novelty: "unknown"`. Замечание останется в `report.omitted`. Обычный Quick по-прежнему сравнивает только пути.
+- [Drift](docs/drift.md) сохраняет последнее основание открытого вопроса, если в следующей выборке проверка отсутствует. Пропуск останется пропуском. Для восстановления уже утерянных оснований повторите сравнение по сохранённым исходным отчётам.
+- При повторной приёмке [объединённых задач](docs/backlog.md) легче найти пропущенный критерий. После подтверждения исправления отчёт показывает название задачи, когда её можно однозначно сопоставить с историей.
+- В справке Brief и Backlog указано, какой файл передавать на вход. При подключении практик сохраняйте существующие местные метки в инструкциях проекта.
+
+## Rechecking a change
+
+- [Run Quick from the ZIP](docs/quick.md) without installing it. Structured `quick --report` now requires a comparison for every FAIL. If novelty is unclear, describe the gap and use `novelty: "unknown"`. The finding stays in `report.omitted`. The default Quick command still compares paths only.
+- [Drift](docs/drift.md) keeps the last evidence for an open question across omitted checks. Skipped work stays unverified. To recover information lost in older snapshots, rebuild the comparison from the original reports.
+- When rechecking [merged tasks](docs/backlog.md), the error points to the missing criterion. A confirmed fix shows its title when there is a unique match in history.
+- Brief and Backlog help identify their input files. Keep existing project markers when updating local instructions.
+
+## PraxisLint v0.9.10
 
 [Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.10) · [Skills CLI](docs/skills.md#maintenance) · [ZIP](docs/start.md#maintenance)
 
