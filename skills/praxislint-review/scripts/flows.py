@@ -298,8 +298,8 @@ def section(data, issues=()):
 
 
 def html(document):
-    from audit_view import HEAD
-    body=[HEAD.replace('Углублённый аудит','Карта операций'),'<header><b>PraxisLint · Карта операций</b>',
+    from audit_view import HEAD, mast
+    body=[HEAD.replace('Углублённый аудит','Карта операций'),mast('Карта операций'),
           f'<h1>{len(document["entries"])} входов · {document["scenarios"]} сценариев</h1>',
           '<p>'+escape(document['revision'])+'</p></header>',section(document),
           ]

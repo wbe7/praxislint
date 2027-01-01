@@ -1202,7 +1202,7 @@ def markdown(data,*,plan=None):
 
 
 def html(data,*,plan=None):
-    from audit_view import HEAD
+    from audit_view import HEAD, mast
 
     def listing(rows):
         return ''.join(f'<div class="rule"><b>{label}</b><span>{escape(value)}</span></div>'
@@ -1217,7 +1217,7 @@ def html(data,*,plan=None):
              (counts['review'],'На пересмотр'),
              (counts['deferred'],'Отложено'),(len(data['questions']),'Открытые вопросы')]
     page = [HEAD.replace('Углублённый аудит', 'Дорожная карта'),
-            '<header><b>PraxisLint · TL;DR</b><h1>Дорожная карта · ' + escape(data['project']) + '</h1>',
+            mast('TL;DR'), '<h1>Дорожная карта · ' + escape(data['project']) + '</h1>',
             '<p>Охват · '+escape(data['completion'])+'</p>']
     if plan is not None:
         import roadmap

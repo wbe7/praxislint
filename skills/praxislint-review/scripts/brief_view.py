@@ -388,7 +388,7 @@ def html(data, sections, appendices):
 <style>{style}</style></head>
 <body id="top">
 <header class="mast"><div class="wrap bar">
-  <div class="brand"><i aria-hidden="true"></i>PraxisLint</div>
+  {pl.logo(dark=True)}
   <nav>{links}</nav>
   <fieldset><legend class="sr">{tr('Тема','Theme')}</legend>{theme}</fieldset>
 </div></header>

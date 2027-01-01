@@ -1,4 +1,9 @@
-# PraxisLint
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
+    <img alt="PraxisLint" src="logo.svg" width="292" height="64">
+  </picture>
+</h1>
 
 **Линтер инженерных практик**  ·  [English](README.md)
 

@@ -194,7 +194,7 @@ def render_coverage(data,result):
              .metrics article{margin:0;border-top:3px solid #05786b}
              .metrics b{font-size:1.55rem;display:block}a{color:#005d63}
              .FAIL{color:#a32829}.UNKNOWN,.PARTIAL{color:#955200}</style>""",
-             '<b>PraxisLint · '+e(result['revision'])+'</b><h1>'+title+'</h1>',
+             pl.logo(), '<br><b>'+e(result['revision'])+'</b><h1>'+title+'</h1>',
              f"<p>Входов {len(lookup)} · операций {len(result['operations'])} · "
              f"без назначения {len(result['unassigned'])} · задач {len(result['tasks'])}</p>",
              '<small>Охват ограничен снимком и профилем. Обнаружение входа не означает проверку.</small>',

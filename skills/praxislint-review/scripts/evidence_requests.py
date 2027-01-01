@@ -5,7 +5,7 @@ from html import escape
 import re
 
 from assessment import array, fields, require, strings, text
-from audit_view import HEAD, SCOPES
+from audit_view import HEAD, mast, SCOPES
 from backlog import FORMAT as BACKLOG, QUALITY, literal
 from discovery import fingerprint
 
@@ -411,7 +411,7 @@ def markdown(data):
 
 def html(data):
     page = [HEAD.replace('Углублённый аудит', 'Запросы свидетельств'),
-            '<header><h1>Запросы свидетельств</h1>', escape(summary(data)), '</header>',
+            mast(), '<h1>Запросы свидетельств</h1>', escape(summary(data)), '</header>',
             f'<p class="notice">{NOTICE}</p>']
     if data['summary']:
         by_key = {r['key']: r for r in data['requests']}

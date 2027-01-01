@@ -288,6 +288,12 @@ def explain(key, request=None):
     return result
 
 
+def logo(*, dark=False):
+    """Embed the packaged artwork so the report works offline under its existing CSP."""
+    name = 'logo-dark.svg' if dark else 'logo.svg'
+    return Path(__file__).with_name(name).read_text(encoding='utf8').strip()
+
+
 def render():
     loaded = load()
     payload = json.dumps([*loaded, mapping('events.tsv'), digest(), replacements(),
@@ -296,6 +302,7 @@ def render():
     marker = '/*CATALOG*/'
     if template.count(marker) != 1:
         raise ValueError('Expected exactly one catalog marker')
+    template = template.replace('{{LOGO}}', logo(dark=True))
     return template.replace('{{PRODUCT_VERSION}}', PRODUCT_VERSION).replace(marker, payload.replace('<', r'\u003c'))
 
 

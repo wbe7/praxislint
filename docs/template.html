@@ -103,7 +103,8 @@ footer{margin-top:14px;overflow-wrap:anywhere}
  #profiles{width:100%}
 }
 @media print{
- header,th,header p{color:black;background:white}
+ header,th,header p,header span,aside,aside b{color:black;background:white}
+ header svg *{fill:#132831}
  nav,details,#counts,#save,.files,#reset,.skip{display:none}
  th{position:static}
  tr{break-inside:avoid}
@@ -115,7 +116,7 @@ footer{margin-top:14px;overflow-wrap:anywhere}
 <main>
 <a class="skip" href="#q">К фильтрам</a>
 <header>
- <div><span>PRAXISLINT {{PRODUCT_VERSION}}　/　КАТАЛОГ 0.2</span>
+ <div><div class="line">{{LOGO}}<span>{{PRODUCT_VERSION}}　/　КАТАЛОГ 0.2</span></div>
  <h1>Каталог инженерных практик</h1>
  <p>Выберите сценарий и событие, чтобы составить план проверки. Результаты аудита фиксируйте отдельно.</p></div>
  <aside><b id="total"></b>правил в каталоге</aside>

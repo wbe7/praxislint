@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from html import escape
 import json
 import review_status
+from praxislint import logo
 
 CATEGORIES = {'defect': 'Дефекты', 'risk': 'Риски', 'recommendation': 'Рекомендации',
               'opportunity': 'Возможности улучшения'}
@@ -46,9 +47,14 @@ progress{accent-color:#11816d;max-width:100%;height:.78em}
 .rule span,article p,article li{white-space:pre-wrap}
 article details,.block details{margin-top:.9em}.action{border-left:4px solid #39968b}
 @media(max-width:580px){.rule{grid-template-columns:1fr}.metrics div{flex-basis:42%}}
-@media print{body,header,header b{background:white;color:black}nav{display:none}
+@media print{header svg *{fill:#132831}body,header,header b{background:white;color:black}nav{display:none}
 article,.row{break-inside:avoid}h2,h3,summary{break-after:avoid}}
 </style></head><body id="top">"""
+
+
+def mast(label=''):
+    caption = f'<b>{escape(label)}</b>' if label else ''
+    return f'<header><div class="line">{logo(dark=True)}{caption}</div>'
 
 
 def e(value):
@@ -285,7 +291,7 @@ def render(report):
         metrics.extend([(question_count, f'<a href="#questions">{check_label}</a>'),
                         (scenario_count, f'<a href="#scenarios">{scenario_label}</a>')])
     cards = ''.join(f'<div><b>{e(value)}</b>{label}</div>' for value, label in metrics)
-    parts = [HEAD, f'<header><b>PraxisLint · TL;DR</b><h1>Углублённый аудит</h1>'
+    parts = [HEAD, mast('TL;DR'), f'<h1>Углублённый аудит</h1>'
              f'<p>Ревизия · {e(report["revision"])}</p><div class="metrics">{cards}</div>',
              f'<p>Без PASS или FAIL · <b>MUST {gaps["must"]}</b> · <b>SHOULD {gaps["should"]}</b></p>']
     if needs_backlog:

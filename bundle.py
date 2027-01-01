@@ -13,7 +13,7 @@ from praxislint import CASE_FIELDS, CASE_TITLES, guidance, ROOT, CAT, LEVELS, PR
 INIT = 'praxislint-init'
 REVIEW = 'praxislint-review'
 POLICY = 'agents/openai.yaml'
-RUNTIME = ('brief.py','review_status.py','brief_view.py','brief.css','drift.py','expected.py','quick.py','discovery.py','registrations.py','manifest_commands.py','assessment.py','praxislint.py','deep_audit.py','waves.py','runner.py','audit.py','audit_view.py','program.py','evidence.py','backlog.py','flows.py','flow_sources.py','activity.py','lifecycle.py','guarantees.py','evidence_requests.py','survey.py','depth.py','invariants.py','recheck.py','chains.py','revise.py','locate.py','handoff.py','continuity.py','roadmap.py')
+RUNTIME = ('brief.py','review_status.py','brief_view.py','brief.css','logo.svg','logo-dark.svg','drift.py','expected.py','quick.py','discovery.py','registrations.py','manifest_commands.py','assessment.py','praxislint.py','deep_audit.py','waves.py','runner.py','audit.py','audit_view.py','program.py','evidence.py','backlog.py','flows.py','flow_sources.py','activity.py','lifecycle.py','guarantees.py','evidence_requests.py','survey.py','depth.py','invariants.py','recheck.py','chains.py','revise.py','locate.py','handoff.py','continuity.py','roadmap.py')
 EXTRA = ('guidance.tsv','rules.tsv','sources.tsv','examples.json')
 REVIEW_GUIDES = ('standard.md','advanced.md','factors.md','expected.md','brief.md','drift.md','quick.md','deep.md','waves.md','audit.md','program.md','evidence.md','backlog.md','flows.md','activity.md','guarantees.md','requests.md','revise.md','matching.md','roadmap.md','review-status.md')
 COMMON = ('profile.md', 'routing.md', 'report.md')
