@@ -26,6 +26,10 @@ Apply only on explicit instruction after checking the original bytes again. Keep
 
 ## Пример
 
+`0.2` в примере обозначает редакцию каталога. При обновлении PraxisLint сохраняй существующие местные метки.
+
+`0.2` in the example identifies the catalog edition. Keep existing local markers when upgrading PraxisLint.
+
 Оставь только строки, которые соответствуют местным соглашениям и закрывают пробел. Подставь проверенные пути проекта. Блок работает и без установленного навыка ревью.
 
 ```md

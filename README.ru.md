@@ -22,9 +22,11 @@
 
 **[Открыть пример аудита](examples/orders/report.ru.md)** · [Опубликованные версии](https://github.com/wbe7/praxislint/releases) · [Установка](docs/start.md)
 
-**[v0.9.10](https://github.com/wbe7/praxislint/releases/tag/v0.9.10)** · [Что изменилось](CHANGES.md) · [Как сохранить выборку и сверить ключевые гарантии](docs/drift.md)
+**[v0.9.11](https://github.com/wbe7/praxislint/releases/tag/v0.9.11)** · [Что изменилось](CHANGES.md) · [Как сохранить выборку и сверить ключевые гарантии](docs/drift.md)
 
 ## Быстрый старт
+
+**[Запустите Quick из скачанного ZIP](docs/quick.md)** без глобальной установки. Распакуйте проверенный `praxislint.zip` вне проекта.
 
 **Впервые ставите навыки для Codex?** Нужны Node.js с npx, Git и Python 3.10–3.14. Если в `~/.agents/skills` уже есть PraxisLint, [обновите его прежним способом](docs/skills.md#maintenance).
 

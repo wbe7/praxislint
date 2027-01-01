@@ -24,9 +24,11 @@ With PraxisLint, you or your AI agent can trace the order across components, che
 
 **[Read the sample audit](examples/orders/report.en.md)** · [Published releases](https://github.com/wbe7/praxislint/releases) · [Install guide](docs/start.md#english)
 
-**[v0.9.10](https://github.com/wbe7/praxislint/releases/tag/v0.9.10)** · [What changed](CHANGES.md) · [Keep a baseline and recheck key guarantees](docs/drift.md#english)
+**[v0.9.11](https://github.com/wbe7/praxislint/releases/tag/v0.9.11)** · [What changed](CHANGES.md) · [Keep a baseline and recheck key guarantees](docs/drift.md#english)
 
 ## Get started
+
+**[Run Quick from the downloaded ZIP](docs/quick.md#quick-review-in-english)** without a global install. Extract the verified `praxislint.zip` outside your project.
 
 **New to PraxisLint on Codex?** Use Node.js with npx, Git and Python 3.10–3.14. If either skill exists in `~/.agents/skills`, [use its original installer](docs/skills.md#maintenance).
 
