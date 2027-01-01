@@ -73,16 +73,23 @@ V098_MARK = b'PraxisLint 0.9.8\n'
 V098_ZIP = 'c53e26fd04f9404ad93ff494a4f72da870677c8df55033accf40627e3f3dbb57'
 
 
+V099 = ('fd25f74b52bf33c38ff4305da22b89f24f1fb9c744ad183df26a0586ced3b230',
+        'fc36cd6bf94da9ebb888edc2e9962e1c8879bc26a50be2f7f7b6025976d1c04a')
+V099_MARK = b'PraxisLint 0.9.9\n'
+V099_ZIP = '322bdf1a5969657889c07301705d65280b3e8d2b702137c9f5e7120dc9a275fc'
+
+
 def rollback_items(path):
     check_type(path, False)
     data = path.read_bytes()
     versions = {V092_ZIP: (V092, V092_MARK), V093_ZIP: (V093, V093_MARK),
                 V094_ZIP: (V094, V094_MARK),
                 V095_ZIP: (V095, V095_MARK), V096_ZIP: (V096, V096_MARK),
-                V097_ZIP: (V097, V097_MARK), V098_ZIP: (V098, V098_MARK)}
+                V097_ZIP: (V097, V097_MARK), V098_ZIP: (V098, V098_MARK),
+                V099_ZIP: (V099, V099_MARK)}
     sha = hashlib.sha256(data).hexdigest()
     if sha not in versions:
-        raise ValueError('Expected the exact v0.9.2, v0.9.3, v0.9.4, v0.9.5 or local 0.9.6/0.9.7/0.9.8 praxislint-skills.zip. Check its SHA-256.')
+        raise ValueError('Expected the exact v0.9.2, v0.9.3, v0.9.4, v0.9.5, v0.9.9 or local 0.9.6/0.9.7/0.9.8 praxislint-skills.zip. Check its SHA-256.')
     with ZipFile(BytesIO(data)) as archive:
         return {k: archive.read(k) for k in archive.namelist()}, *versions[sha]
 
@@ -258,7 +265,8 @@ def manage(root, action, items, preview, rollback_zip=None):
             return
         if action != 'install':
             raise ValueError('No skills here. Run install with the same --agent or --dir.')
-    elif ((current == V098 and marker in (None, V098_MARK))
+    elif ((current == V099 and marker in (None, V099_MARK))
+          or (current == V098 and marker in (None, V098_MARK))
           or (current == V097 and marker in (None, V097_MARK))
           or (current == V096 and marker in (None, V096_MARK))
           or (current == V095 and marker in (None, V095_MARK))
@@ -268,7 +276,7 @@ def manage(root, action, items, preview, rollback_zip=None):
           or (current == PREVIOUS and marker in (None, PREVIOUS_MARK))
           or (current == LEGACY and marker is None)):
         kind = 'managed' if marker else 'manual'
-        version = {V098: '0.9.8', V097: '0.9.7', V096: '0.9.6', V095: '0.9.5', V094: '0.9.4', V093: '0.9.3',
+        version = {V099: '0.9.9', V098: '0.9.8', V097: '0.9.7', V096: '0.9.6', V095: '0.9.5', V094: '0.9.4', V093: '0.9.3',
                    V092: '0.9.2', PREVIOUS: '0.9.1', LEGACY: '0.9.0'}[current]
         print(f'Verified {kind} installation {version}. Keep the old kit for pending sessions.')
         if action != 'update':
@@ -316,14 +324,14 @@ def manage(root, action, items, preview, rollback_zip=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['install', 'doctor', 'update', 'uninstall', 'rollback'])
-    parser.add_argument('--skills-zip', type=Path, help='Rollback only: verified v0.9.2, v0.9.3, v0.9.4, v0.9.5 or local 0.9.6/0.9.7/0.9.8 skills ZIP')
+    parser.add_argument('--skills-zip', type=Path, help='Rollback only: verified v0.9.2, v0.9.3, v0.9.4, v0.9.5, v0.9.9 or local 0.9.6/0.9.7/0.9.8 skills ZIP')
     target = parser.add_mutually_exclusive_group()
     target.add_argument('--agent', choices=AGENTS, default='codex', help='Default: codex')
     target.add_argument('--dir', type=Path, help='Custom parent directory for both skills')
     parser.add_argument('--dry-run', action='store_true', help='Preview without writing')
     args = parser.parse_args()
     if (args.action == 'rollback') != (args.skills_zip is not None):
-        parser.error('Use rollback with --skills-zip PATH to the v0.9.2, v0.9.3, v0.9.4, v0.9.5 or local 0.9.6/0.9.7/0.9.8 skills ZIP.')
+        parser.error('Use rollback with --skills-zip PATH to the v0.9.2, v0.9.3, v0.9.4, v0.9.5, v0.9.9 or local 0.9.6/0.9.7/0.9.8 skills ZIP.')
     root = (args.dir or Path.home() / AGENTS[args.agent] / 'skills').expanduser().absolute()
     print(f'PraxisLint {PRODUCT_VERSION} · Catalog {VERSION} · Python {sys.version.split()[0]}')
     print('Skills directory:', root)

@@ -24,7 +24,7 @@ With PraxisLint, you or your AI agent can trace the order across components, che
 
 **[Read the sample audit](examples/orders/report.en.md)** · [Published releases](https://github.com/wbe7/praxislint/releases) · [Install guide](docs/start.md#english)
 
-**[v0.9.9](https://github.com/wbe7/praxislint/releases/tag/v0.9.9)** · [What changed](CHANGES.md) · [Keep a baseline and recheck key guarantees](docs/drift.md#english)
+**[v0.9.10](https://github.com/wbe7/praxislint/releases/tag/v0.9.10)** · [What changed](CHANGES.md) · [Keep a baseline and recheck key guarantees](docs/drift.md#english)
 
 ## Get started
 
