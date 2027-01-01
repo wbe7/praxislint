@@ -9,8 +9,8 @@ Give the reviewer the approved snapshot and full commit ID, readable paths, comp
 | Request | What to ask |
 |---|---|
 | [Quick](quick.md) | “Compare this PR with the agreed starting commit. Show only new effects, the affected caller and a test for each.” One reviewer. Without a base, novelty is unknown. |
+| [Focused](brief.md#requested-topics) | “Check replay safety separately for the API and the worker. For each role, show the evidence, remaining gaps and next step.” Another example is [Twelve-Factor App](factors.md). |
 | [Standard](standard.md#english) | “Audit this service across 17 areas. Follow one high-impact failure through recovery. What works, what matters first, and why?” Default project audit. |
-| [Focused](factors.md) | “Assess all twelve factors for the API and each worker. Give evidence, unknowns and a next step per role.” |
 | [Deep](advanced.md) | “Sample paths by risk in every area. Explain where you stopped and what remains.” |
 | [Full](program.md) | “Give a full audit by practice group and entry point, including cross-checks and unresolved questions.” |
 | [Exhaustive](expected.md) | “Cover the agreed map, revisit missing inputs and track every remaining check. Pause at the authorized limit.” Approve the map before starting. |
@@ -55,8 +55,8 @@ Give the reviewer the approved snapshot and full commit ID, readable paths, comp
 | Маршрут | Готовый запрос |
 |---|---|
 | [Quick](quick.md) | «Сравни небольшой PR с согласованным началом ветки. Покажи новые последствия, затронутых потребителей и способ проверки». Без базы новизна неизвестна. |
+| [Focused](brief.md#темы-по-запросу) | «Проверь безопасность повтора отдельно для API и обработчика. Для каждой роли покажи основания, пробелы и следующий шаг». Другой пример темы — [Twelve-Factor App](factors.md). |
 | [Standard](standard.md) | «Проведи комплексный аудит проекта по 17 направлениям. Проследи дорогой отказ до восстановления. Что сохранить, что исправить первым и почему?» |
-| [Focused](factors.md) | «Проверь Twelve-Factor App по всем 12 факторам отдельно для API и обработчика. Дай основания, пробелы и действия». |
 | [Deep](advanced.md) | «Исследуй выборку по риску во всех направлениях. Покажи границы и остаток по путям». |
 | [Full](program.md) | «Подготовь полный отчёт по группам практик и входам, включая сверку и нерешённые вопросы». |
 | [Exhaustive](expected.md) | «Проведи максимально глубокий аудит согласованной карты. Вернись к пропущенным входам и учти каждую оставшуюся проверку. При достижении лимита сохрани очередь». |

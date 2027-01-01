@@ -53,6 +53,7 @@ Open a new Codex session in your project. Choose an authorized commit and ask fo
 | Choose | When you want to… |
 |---|---|
 | [Quick](docs/quick.md) | Review a PR against its agreed base and trace new effects. |
+| [Focused](docs/brief.md#requested-topics) | Review one requested topic by role, with evidence and open questions. |
 | [Standard](docs/standard.md#english) | Audit significant operations across 17 engineering areas. |
 | [Exhaustive](docs/expected.md) | Work through the agreed map, revisit gaps and track the remaining checks. [Optional extra passes](docs/program.md#continuation). |
 
