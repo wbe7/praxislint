@@ -1471,9 +1471,11 @@ def configure(actions):
     group.add_argument('--html',action='store_true')
     group.add_argument('--markdown',action='store_true')
     group.add_argument('--brief',action='store_true')
-    parser=actions.add_parser('backlog')
+    parser=actions.add_parser('backlog', description=(
+        'Read the current report from program --export or audit --export on stdin, including for --brief.'))
     parser.add_argument('--project',action=Once,type=Path,required=True)
-    parser.add_argument('--previous',action=Once,type=Path)
+    parser.add_argument('--previous',action=Once,type=Path,
+                        help='Previous backlog JSON (praxislint-backlog-1) for this project')
     parser.add_argument('--matches',action=Once,type=Path)
     plans=parser.add_mutually_exclusive_group()
     plans.add_argument('--match-plan',action='store_true')
