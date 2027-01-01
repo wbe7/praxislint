@@ -552,10 +552,12 @@ def html(data):
 
 def configure(actions):
     from program import Once
-    cli = actions.add_parser('brief', help='Render engineering notes and optional program coverage')
+    cli = actions.add_parser('brief', help='Render engineering notes and optional program coverage',
+                             description='Read original notes (praxislint-notes-1) on stdin for each output format.')
     cli.add_argument('--program', type=Path, action=Once, help='JSON from program --export')
     cli.add_argument('--project', type=Path, action=Once, help='Original project JSON for that program')
-    cli.add_argument('--previous', type=Path, action=Once, help='Previous backlog for this project')
+    cli.add_argument('--previous', type=Path, action=Once,
+                     help='Previous backlog JSON (praxislint-backlog-1) for this project with --program and --project')
     output = cli.add_mutually_exclusive_group()
     output.add_argument('--html', action='store_true')
     output.add_argument('--markdown', action='store_true')

@@ -87,6 +87,7 @@ python3 praxislint.py drift --project examples/project.json --previous examples/
 
 ## Границы сравнения
 
+- Для ручного входа выбери постоянные `operation`, `target` и `label`. При пустом `label` сохраняй имя `path`. Указывай номер строки только в `source`. При переносе сначала сверь по коду, что вход и условие остались прежними.
 - Сопоставление учитывает ID проекта, область, объект и правило, а также аспект и [гарантию](guarantees.md), если они указаны. Для входа учитываются компонент, операция, название и источник объявления без конечного номера строки. Общее свидетельство разворачивается по входам. Идентификаторы поручений и номера входов могут меняться. При переименовании сопоставь `not_checked` старого объекта с `new` нового вручную. Старые профили входов без компонента требуют уточнения.
 - При потере адреса или доступа укажи UNKNOWN с конкретной границей данных и следующим шагом при новом аудите. Пустой источник или открытая проблема адреса в связанном сценарии снимают определённость. Команда не открывает ссылки и не проверяет истинность описаний. Проверяющий сверяет их с разрешённым снимком. Сохрани исходные экспорты без правки. Контрольная сумма Drift выявляет случайное изменение файла, подлинность материалов проверяй отдельно.
 - При изменении формата используй совместимую версию программы. Не переноси состояния подстановкой хеша или имени правила.
@@ -100,6 +101,8 @@ On request, deliver `project.json` (stable `id`), `report-1.json` and `drift-1.j
 Use the two shell commands above from a private directory with fresh output names. Set `cli` to the trusted absolute script path or use `python3 -I "$runner"` with the review skill’s runner. Check each exit status. With `--repo`, provide the authorized Git root, explicit matching project IDs, full commit IDs and local history. This checks ancestry, including carried references. Verify project ownership and source truth yourself. For exports without Git or a project ID, omit the flag and verify both origin and order manually. Stop if uncertain.
 
 A focused recheck is enough for selected conditions. Freeze the new review and its hash independently before opening old findings. Compare by subject even when totals match. Give both sources, impact and the next check. A regression in a guarantee is distinct from a returning task. Require the original defect, acceptance of every criterion (`comparison.fixed`), then a confirmed recurrence of the same work (`comparison.returned`). Recheck owner scope before starting.
+
+For manual entries, keep `operation`, `target` and `label` stable. Keep `path` stable when `label` is empty. Put line numbers only in `source`. After a move, verify the entry and condition in the code before reusing the names.
 
 For bound guarantees, Drift matches `operation`, `stage`, `condition` and `promise` exactly, including case and whitespace. A wording change may split the match. Check both sources. Drift cannot recover distinctions already merged by `program --bind`.
 

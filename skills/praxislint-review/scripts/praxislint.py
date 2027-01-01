@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parent
 CAT = ROOT / 'catalog'
-PRODUCT_VERSION = '0.9.10'
+PRODUCT_VERSION = '0.9.11'
 VERSION = '0.2'  # Catalog edition, part of the digest and ID history.
 LEVELS = ('must', 'should', 'may')
 KINDS = ('product', 'change', 'agent', 'maturity')

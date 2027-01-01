@@ -295,6 +295,9 @@ def history(previous, project_id):
         elif same_revision_conflict(before, current):
             proofs = {fingerprint(p): p for p in before['evidence'] + current['evidence']}
             records[key] = dict(current, status='UNKNOWN', reason='conflict', evidence=list(proofs.values()))
+        elif before and current['status'] == 'NOT_CHECKED' and not current['evidence']:
+            # A generated omission has no observation to replace even an open question.
+            records[key] = before
         elif current['status'] in UNRESOLVED and before and (
                 before['status'] in DECIDED or before.get('reason') in ('identity_unknown', 'conflict') or
                 (comparable(before, current) and assertions(before))):

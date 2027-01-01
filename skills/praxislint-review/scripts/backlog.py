@@ -632,6 +632,22 @@ def criteria_of(last):
     return criteria
 
 
+def criterion_location(previous, pair):
+    """Locate a missing pair in the input, before snapshots sort and deduplicate it."""
+    for i, item in enumerate(previous['items']):
+        for j, row in enumerate(item['evidence']):
+            if (row.get('backlogKey') == pair[0] and isinstance(row.get('acceptance'), str)
+                    and row['acceptance'].strip() == pair[1]):
+                return f'items[{i}].evidence[{j}]'
+    for i, entry in enumerate(previous.get('history', {}).get('absent', [])):
+        if 'fixed' in entry:
+            continue
+        for j, (member, criterion) in enumerate(entry['criteria']):
+            if member == pair[0] and isinstance(criterion, str) and criterion.strip() == pair[1]:
+                return f'history.absent[{i}].criteria[{j}]'
+    return 'items[].evidence or history.absent[].criteria'
+
+
 def validate_acceptance(last,criteria):
     prior=last['fixed']
     require(validate_recheck(prior)==criteria and prior['key']==last['key']
@@ -698,9 +714,26 @@ def compare(previous, old, items, current, questions, project, revision, checks,
                     'Ambiguous input or guarantee. Reconcile before acceptance')
             require(name not in current and not members.intersection(current) and 'fixed' not in last,
                     'Recheck conflicts with a finding or a prior acceptance')
-            require(proof['revision'] == revision and text(last['revision']) != revision
-                    and proof['content'] == last['content'], 'Stale acceptance evidence')
-            require(validate_recheck(proof) == criteria, 'Recheck every original acceptance criterion')
+            require(proof['revision'] == revision and text(last['revision']) != revision,
+                    f'Stale acceptance evidence for {name}: revision must match the current report '
+                    'and differ from the original observation')
+            require(proof['content'] == last['content'],
+                    f'Stale acceptance evidence for {name}: check content in --previous')
+            covered = validate_recheck(proof)
+            if covered != criteria:
+                missing, extra = criteria - covered, covered - criteria
+                message = (f'Recheck every original acceptance criterion for {name}: '
+                           f'missing={len(missing)}, extra={len(extra)}')
+                if missing:
+                    pair = min(missing)
+                    location = criterion_location(previous, pair)
+                    message += f'. Missing pair for backlogKey={pair[0]} at --previous {location}'
+                if extra:
+                    for i, row in enumerate(proof['checks']):
+                        if (row.get('backlogKey', name), row['acceptance'].strip()) in extra:
+                            message += f'. Extra pair in checks[{i}]'
+                            break
+                raise ValueError(message)
             affected = {tuple(map(text, array(s))) for s in array(last['subjects'])}
             require(not (active | uncertain).intersection(affected),
                     'An unresolved check conflicts with acceptance')
@@ -1043,8 +1076,18 @@ def context(data,compact=False):
         lines = [group['boundary'], group['mechanism'], *group['keys']]
         lines.extend('questions[' + str(q) + ']' for q in group['questions'])
         yield 'Сверить общую причину', ' · '.join(lines)
+    titles = {}
+    if diff.get('fixed'):
+        for entry in data.get('history', {}).get('absent', []):
+            identity = entry.get('key'), entry.get('content')
+            if all(isinstance(part, str) and part.strip() for part in identity):
+                titles[identity] = entry.get('title') if identity not in titles else None
     for proof in diff.get('fixed', []):
-        yield 'Устранено', proof['key'] + ' · ' + proof['revision']
+        title = titles.get((proof['key'], proof.get('content')))
+        label = proof['key'] + ' · ' + proof['revision']
+        if isinstance(title, str) and title.strip():
+            label += ' · ' + title
+        yield 'Устранено', label
         for check in proof['checks']:
             yield 'Приёмка пройдена', ' · '.join([check.get('backlogKey', proof['key']),
                                                   check['acceptance'], check['observed'], check['source']])
