@@ -1295,6 +1295,9 @@ def program(payload,replies=(),*,pause=False,resume=False,extend=None,report=Fal
                 or flows is not None or report or estimate or options or extend is not None),
                 'Use reconciliation alone')
         original=program(payload,report=True)
+        if conflicts and payload['status']=='limited':
+            return dict(provisional=True,revision=original['revision'],
+                        checks=guarantees.comparison_checks(original))
         sheet=guarantees.worksheet(payload,original)
         if original.get('profileConflicts'):
             sheet['profileConflicts'] = original['profileConflicts']
@@ -1432,7 +1435,8 @@ def configure(actions):
         parser.add_argument('--'+name,action='store_true')
     parser.add_argument('--extend',type=int)
     parser.add_argument('--bind',type=Path)
-    parser.add_argument('--conflicts',action='store_true')
+    parser.add_argument('--conflicts',action='store_true',
+                        help='Compare checks read-only. Limited sessions give a provisional list without a binding snapshot.')
     parser.add_argument('--expand-map',action='store_true')
     parser.add_argument('--auto-continue',action=Once,type=int,metavar='N',
                         help='Exhaustive only: up to N additional recovery passes within the existing limit')
