@@ -1,28 +1,22 @@
-# PraxisLint 0.9.9 · local build
+# PraxisLint v0.9.9 · 2027-01-01
 
-- [Drift](docs/drift.md) · По запросу при первом Standard автор сохраняет выборку с важными PASS без задач. Для повторной проверки достаточно проверить выбранные условия и затронутые зависимости. Флаг `drift --repo` проверяет ID проекта и направление истории по локальным коммитам. Для привязанных гарантий учитываются регистр и пробелы. Старые срезы Drift с такими ключами пересоберите из первичных отчётов. Приёмка задач и полномочия владельца прежние.
-- [Rechecks](docs/drift.md#english) · On request, keep a reusable sample from the first review, including passes without tasks. Optional `drift --repo` checks explicit project IDs and local commit ancestry, including references carried through gaps. Bound guarantees retain literal spelling. Rebuild older Drift snapshots containing bound guarantees from the original exports. Verify evidence and task acceptance separately.
-- [Обновление и откат / Upgrade and rollback](docs/start.md#maintenance) · Точный локальный комплект 0.9.8 / Exact local 0.9.8 pair.
+[Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.9) · [Skills CLI](docs/skills.md#maintenance) · [ZIP](docs/start.md#maintenance)
 
-# PraxisLint 0.9.8 · local build
+## С версии 0.9.5
 
-- [Brief](docs/brief.md) выносит в сводку границы вывода, отложенное решение и сигнал автора. [План](docs/roadmap.md) показывает первый шаг с приоритетом риска, последствием, основанием и допуском. При пустом списке работ можно сохранить проверенное решение.
-- В подробном HTML группы наблюдений отделены от работ. Статус связанных проверок требует отдельной сверки исхода каждой ветви. Форматы JSON, решения владельца и условия передачи прежние.
-- Brief highlights what to keep and when to revisit a deferral. Roadmap distinguishes review holds, owner decisions and proposed actions. Linked checks can serve several scenario questions. Check each outcome separately.
-- [Обновление и откат / Upgrade and rollback](docs/start.md#maintenance) · Точный локальный комплект 0.9.7 / Exact local 0.9.7 pair.
+- [Brief](docs/brief.md) показывает, какие операции проверены и где остались пробелы. Видно, что удерживает задачу, чем проверить спорное основание и когда пересмотреть решение владельца. Вопросы сценариев считаются отдельно.
+- [Перед запуском](docs/deep.md) можно сверить границы команд и обработчиков событий. При остановке [сводка](docs/review-status.md) помогает найти доступную проверку. В [плане](docs/roadmap.md) видны приоритет, отложенные решения и условия возврата к ним. Проверенное решение можно сохранить без новой задачи.
+- Для позднего обязательства [сверка охвата](docs/revise.md) связывает прежний вывод со всеми новыми проверками одной работы. Независимый рецензент оценивает каждую связь и весь набор. Перед передачей проверьте, отличает ли приёмка неполную правку от достаточной.
+- По запросу сохраните исходную выборку [Drift](docs/drift.md) с важными PASS без задач. При повторной проверке `drift --repo` сверяет ID проекта и направление истории по локальным коммитам. Для привязанных гарантий важны регистр и пробелы.
+- Сохраните исходные отчёты и прежний комплект для незавершённых аудитов. Старые снимки Drift с потерей точных условий привязанных гарантий пересоберите из исходных отчётов. Допуск к обсуждению и согласие владельца остаются отдельными решениями.
 
-# PraxisLint 0.9.7 · local build
+## Since 0.9.5
 
-- В источниках Brief видны операция, роль, основание, результат и окно событий. Отчёт отделяет уровень каталога от локального обязательства и возможного уровня. В покрытии можно найти входы без попытки проверки.
-- [Профиль](docs/profile.md) и [маршрут аудита](docs/advanced.md) помогают сверить обе стороны договора, момент принятия действия и границы истории. Состав и условия каталога прежние.
-- Brief connects evidence to the reviewed role and operation. Read catalog and local levels separately. Check the event window and unfinished paths before drawing conclusions. The ZIP manager recognizes the exact local 0.9.6 pair for migration and rollback.
-
-# PraxisLint 0.9.6 · local build
-
-- [Сводка](docs/review-status.md) разделяет наблюдения, предложения, ключи с допуском, удержания и решения владельца. Для удержания видны связанные вопросы и адресная проверка. Отдельно показаны споры об этапах пути и неполные результаты.
-- Перед [планированием](docs/roadmap.md) сверьте общую причину и все критерии приёмки. Поиск и независимая сверка разделены. Добавлены подсказки о пропущенных границах операций, привязке к источнику и продолжении работы. [Brief](docs/brief.md) и [Quick](docs/quick.md) содержат короткие примеры.
-- The [summary](docs/review-status.md#english) separates observations, cleared and held card keys, and owner decisions. It highlights linked questions, incomplete checks and disputed path stages. Compare evidence before planning. Handoff rules are unchanged.
-- [Обновление и откат / Upgrade and rollback](docs/start.md#maintenance) · Сохраните исходный комплект для незавершённых сессий. Resume unfinished reviews with their original kit.
+- [Brief](docs/brief.md) connects findings to operations, evidence and gaps. Inspect the question holding up a proposal, what to check next and when to revisit owner approval. Scenario questions have their own count.
+- [Preview](docs/deep.md) command dispatch and event handlers. At a checkpoint, see what review is available. The [roadmap](docs/roadmap.md) explains priorities and deferrals. Keep a verified decision without inventing work.
+- For a late obligation, [review the full replacement set](docs/revise.md). An independent reviewer checks each link and the entire scope. Check whether a partial fix could pass the proposed acceptance test.
+- On request, keep a [Drift baseline](docs/drift.md#english) with important passes even without tasks. Optional `drift --repo` checks project IDs and local Git ancestry. Bound guarantees now preserve case and whitespace.
+- Keep original reports and use the original kit for unfinished reviews. Rebuild older Drift snapshots with lossy bound guarantees from their primary exports. Handoff clearance and owner approval remain separate.
 
 # PraxisLint v0.9.5 · 2026-12-29
 

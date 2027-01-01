@@ -13,7 +13,7 @@ PraxisLint помогает инженеру или AI-агенту просле
 
 **[Открыть пример аудита](examples/orders/report.ru.md)** · [Опубликованные версии](https://github.com/wbe7/praxislint/releases) · [Установка](docs/start.md)
 
-**0.9.9 · локальная сборка** · [Как сохранить выборку и сверить ключевые гарантии](docs/drift.md).
+**[v0.9.9](https://github.com/wbe7/praxislint/releases/tag/v0.9.9)** · [Что изменилось](CHANGES.md) · [Как сохранить выборку и сверить ключевые гарантии](docs/drift.md)
 
 ## Быстрый старт
 

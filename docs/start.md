@@ -4,10 +4,6 @@
 
 **ZIP** · Для навыков, установленных через npx, используйте [Skills CLI](skills.md) для обновления и удаления. / For skills installed with npx, use [Skills CLI](skills.md) for updates and removal.
 
-> Для локальной 0.9.9 используйте [установку без сети](#offline) из проверенного ZIP. Сетевые команды для этой версии применимы только после её публикации. Для обновления или отката локальной 0.9.6, 0.9.7 или 0.9.8 нужен точный сохранённый комплект. Сохраните старый CLI для незавершённых сеансов.
->
-> For local 0.9.9 builds use the [offline steps](#offline) with a verified ZIP. The download commands require a published release. Use the exact saved 0.9.6, 0.9.7 or 0.9.8 kit for local migration or rollback. Keep the previous CLI for unfinished sessions.
-
 ## Установка
 
 Нужен Python 3.10–3.14. Для снимков Git проверьте `git --no-lazy-fetch --version`. Откройте терминал вне проекта. Для новой установки скопируйте **один** блок ниже. Для перехода с 0.9.5 сначала прочтите [обновление](#maintenance). Блок сохраняет полный комплект в `~/.local/share/praxislint/0.9.9` и ставит оба навыка в `~/.agents/skills`. Права администратора, правки PATH и проекта не нужны.
