@@ -94,6 +94,8 @@ class LocalDrift(unittest.TestCase):
         gap = dict(sample(a), checks=[])
         reversed_chain = drift.build(gap, PROJECT, sample(c))
         self.compare(sample(b), reversed_chain, 'ancestry')
+        unresolved = dict(sample(c), checks=[check('UNKNOWN')])
+        self.compare(sample(b), drift.build(gap, PROJECT, unresolved), 'ancestry')
         valid = self.compare(dict(sample(b), checks=[]), sample(a))
         self.assertEqual(self.compare(sample(c), valid)['counts'], {'preserved':1})
         self.assertEqual(self.compare(sample(b), dict(sample(a), digest='older'))['counts'],

@@ -17,6 +17,40 @@ def step(previous, revision, *rows, **options):
 
 
 class DriftHistory(unittest.TestCase):
+    def test_omissions_preserve_an_open_reference_without_deciding_it(self):
+        missing = dict(results=[dict(refs=['F1.1'], sourceIssues=['invalid line'])])
+        for status, reason in [('PASS', 'source_missing'), ('PARTIAL', 'partial'),
+                               ('UNKNOWN', 'unknown'), ('NOT_CHECKED', 'not_checked')]:
+            with self.subTest(reason=reason):
+                first = export('a', check(status, nextCheck='verify scope'),
+                               scenarioCoverage=missing if status == 'PASS' else {})
+                direct = step(first, 'd', check('FAIL'))
+                reference = direct['items'][0]['before']
+                self.assertEqual(reference['reason'], reason)
+                previous = first
+                for revision in ('b', 'c', 'd'):
+                    previous = step(previous, revision)
+                    row, = previous['items']
+                    self.assertEqual(row['transition'], 'not_checked')
+                    self.assertEqual(row['current']['evidence'], [])
+                    self.assertEqual(row['before'], reference)
+                answer = step(previous, 'd', check('FAIL'))
+                self.assertEqual(answer['counts'], {'first_decision': 1})
+                self.assertEqual(answer['items'], direct['items'])
+                changed = step(previous, 'd', check(), digest='other')
+                self.assertEqual(changed['counts'], {'policy_changed': 1})
+
+    def test_explicit_gap_supersedes_an_older_question(self):
+        for status in ('UNKNOWN', 'NOT_CHECKED'):
+            with self.subTest(status=status):
+                earlier = export('a', check('PARTIAL', nextCheck='inspect timeout'))
+                newer = step(earlier, 'b', check(status, nextCheck='verify retry'))
+                skipped = step(newer, 'c')
+                answer = step(skipped, 'd', check())
+                self.assertEqual(answer['counts'], {'first_decision': 1})
+                self.assertEqual(answer['items'][0]['before'], newer['items'][0]['current'])
+                self.assertEqual(answer['items'][0]['before']['evidence'][0]['nextCheck'], 'verify retry')
+
     def test_refutation_among_gaps_and_matching_controls(self):
         for start, end, ordinary in [('PASS', 'FAIL', 'regression'), ('FAIL', 'PASS', 'now_passing'),
                                      ('N/A', 'PASS', 'now_applicable'), ('FAIL', 'N/A', 'no_longer_applicable')]:
