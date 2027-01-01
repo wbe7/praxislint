@@ -61,6 +61,36 @@ def program_sources(data, tr):
     return by_area
 
 
+def topic_intro(tr):
+    return (tr('Темы по запросу', 'Requested topics'),
+            tr('Выводы автора по указанным объектам. Они не меняют покрытие программы и допуск к передаче.',
+               'Reviewer notes for the listed objects only. Program coverage and handoff decisions are unchanged.'))
+
+
+def topic_fields(item, tr):
+    yield tr('Объект и применимость', 'Scope and applicability'), item['scope']
+    yield tr('Основание', 'Reason'), item['reason']
+    if 'source' in item:
+        yield tr('Источник', 'Source'), item['source']
+    if 'action' in item:
+        yield tr('Следующий шаг', 'Next step'), item['action']
+
+
+def topic_html(data, tr):
+    if not data.get('topics'):
+        return ''
+    title, note = topic_intro(tr)
+    body = [f'<section id="topics"><h2>{title}</h2><p class="muted">{note}</p>']
+    for topic in data['topics']:
+        body.append('<div class="record"><h3>' + esc(topic['name']) + '</h3><p>'
+                    + esc(topic['scope']) + '</p></div><div class="areas">')
+        for item in topic['items']:
+            body.append('<article><h3><code>' + esc(item['status']) + '</code>'
+                        + esc(item['name']) + '</h3>' + fields(topic_fields(item, tr)) + '</article>')
+        body.append('</div>')
+    return ''.join(body) + '</section>'
+
+
 def markdown(data, sections, appendices):
     tr = labels(data)
     names = area_names(data)
@@ -83,6 +113,16 @@ def markdown(data, sections, appendices):
             lines.append('- ' + label + (backlog.literal(value) if key in code else md(value)))
             lines.extend('  - ' + md(ref) + ' · ' + md(detail) for ref, detail in details)
         lines.append('')
+        if title == tr('Направления в выборке', 'Sample by area') and data.get('topics'):
+            heading, note = topic_intro(tr)
+            lines.extend(['## ' + heading, '', note, ''])
+            for index, topic in enumerate(data['topics'], 1):
+                title_prefix = tr('Тема', 'Topic') + f' {index} · '
+                lines.extend(['### ' + title_prefix + md(topic['name']), '', '- ' + md(topic['scope'])])
+                for item in topic['items']:
+                    lines.append('- **' + item['status'] + '** · ' + md(item['name']))
+                    lines.extend('  - **' + k + '** · ' + md(v) for k, v in topic_fields(item, tr))
+                lines.append('')
     for name, raw in appendices:
         fence = '`' * max(3, 1 + max(map(len, re.findall('`+', raw)), default=0))
         lines.extend(['## ' + name, '', fence + 'json', raw, fence, ''])
@@ -444,7 +484,7 @@ def html(data, sections, appendices):
 {tasks(data, tr, sections)}
 {rechecks(data, tr)}
 {roadmap(data, tr)}
-{evidence(data, tr)}
+{topic_html(data, tr)}{evidence(data, tr)}
 {records(data, tr, sections, appendices)}
 </main>
 <footer class="wrap end">PraxisLint · {pl.PRODUCT_VERSION} <a href="#top">{tr('Наверх','Back to top')} ↑</a></footer>

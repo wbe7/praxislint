@@ -33,10 +33,32 @@
     "AI": "Excluded for this flow. The declared inventory contains no model calls (delivery.txt:10).",
     "AGT": "No agent deploys this release. Developer tooling was outside the review (delivery.txt:10)."
   },
+  "topics": [
+    {
+      "name": "Operation replay",
+      "scope": "From order submission to warehouse reservation.",
+      "items": [
+        {
+          "name": "Single effect",
+          "scope": "API on a repeated POST",
+          "status": "PASS",
+          "reason": "Repeating the same store request returns the original order ID.",
+          "source": "service.txt:4–5"
+        },
+        {
+          "name": "Single effect",
+          "scope": "Worker on redelivery after a crash",
+          "status": "FAIL",
+          "reason": "After restart a second row raised the reservation from two units to four.",
+          "source": "service.txt:6–9",
+          "action": "T1 · Enforce one reservation per order."
+        }
+      ]
+    }
+  ],
   "gaps": [
     "Time a restore and reconcile the outstanding reservations before claiming the two-hour objective.",
-    "Check production permissions and identifier retention with the service owner.",
-    "See factors.md for all twelve factors by role. This sample carries no overall compliance score."
+    "Check production permissions and identifier retention with the service owner."
   ],
   "tasks": [
     {
