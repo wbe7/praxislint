@@ -47,9 +47,9 @@ If a second caller is unavailable, limit the conclusion to the first. At 99.5 th
 
 ## Без установки · No installation (POSIX)
 
-Сверь SHA-256 доверенного `praxislint-skills.zip`, распакуй в пустую папку вне проекта и запускай оттуда. Подставь абсолютный путь к корню репозитория. Пример подходит, только если подтверждены вершина PR `HEAD`, локальная цель `main` и граница PR по единственной точке расхождения в полной истории. Если база PR задана явно, используй её полный ID в команде выше. При неоднозначности остановись и уточни границу.
+Сверь SHA-256 доверенного `praxislint.zip`, распакуй в пустую папку вне проекта и перейди в `praxislint/`. Подставь абсолютный путь к корню репозитория. Пример подходит, только если подтверждены вершина PR `HEAD`, локальная цель `main` и граница PR по единственной точке расхождения в полной истории. Если база PR задана явно, используй её полный ID в команде выше. При неоднозначности остановись и уточни границу.
 
-Verify the SHA-256 of a trusted `praxislint-skills.zip`, extract it into an empty folder outside the project and run from there. Set the absolute repository root below. Use this example only after confirming the PR head is `HEAD`, the local target is `main` and the PR starts at their unique merge base in complete history. For an agreed starting commit use its full ID in the command above. Stop and confirm the boundary if ambiguous.
+Verify the SHA-256 of a trusted `praxislint.zip`, extract it into an empty folder outside the project and enter `praxislint/`. Set the absolute repository root below. Use this example only after confirming the PR head is `HEAD`, the local target is `main` and the PR starts at their unique merge base in complete history. For an agreed starting commit use its full ID in the command above. Stop and confirm the boundary if ambiguous.
 
 ```sh
 (
@@ -59,9 +59,13 @@ Verify the SHA-256 of a trusted `praxislint-skills.zip`, extract it into an empt
   revision=$(review_git rev-parse --verify 'HEAD^{commit}') || exit 1
   base=$(review_git merge-base --all refs/heads/main "$revision") || exit 1
   [ "$(printf '%s\n' "$base" | wc -l)" -eq 1 ] || exit 1
-  python3 -I praxislint-review/scripts/runner.py quick --repo "$repo" --revision "$revision" --base "$base"
+  python3 -I runner.py quick --repo "$repo" --revision "$revision" --base "$base"
 )
 ```
+
+Если у тебя уже есть проверенный `praxislint-skills.zip`, запусти пример из корня его распаковки вне проекта, заменив `runner.py` на `praxislint-review/scripts/runner.py`.
+
+For a verified `praxislint-skills.zip`, run from its extraction root outside the project and replace `runner.py` with `praxislint-review/scripts/runner.py`.
 
 `compared` подтверждает только сравнение путей. Сохрани `base` из ответа. После исправления повтори исходный сценарий с той же базой и новым `HEAD`.
 
