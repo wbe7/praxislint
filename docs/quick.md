@@ -45,6 +45,28 @@ Teaching PR. The author asks, “Check only for new problems in the counter.” 
 
 If a second caller is unavailable, limit the conclusion to the first. At 99.5 the old condition is true and the new one is false. Ask whether fractions are allowed. Without a confirmed base, novelty is unknown. If both versions showed zero instead of “?” on read failure, record that separately as existing debt. An empty list of new tasks cannot establish coverage.
 
+## Без установки · No installation (POSIX)
+
+Сверь SHA-256 доверенного `praxislint-skills.zip`, распакуй в пустую папку вне проекта и запускай оттуда. Подставь абсолютный путь к корню репозитория. Пример подходит, только если подтверждены вершина PR `HEAD`, локальная цель `main` и граница PR по единственной точке расхождения в полной истории. Если база PR задана явно, используй её полный ID в команде выше. При неоднозначности остановись и уточни границу.
+
+Verify the SHA-256 of a trusted `praxislint-skills.zip`, extract it into an empty folder outside the project and run from there. Set the absolute repository root below. Use this example only after confirming the PR head is `HEAD`, the local target is `main` and the PR starts at their unique merge base in complete history. For an agreed starting commit use its full ID in the command above. Stop and confirm the boundary if ambiguous.
+
+```sh
+(
+  repo="/absolute/path/to/repo"
+  review_git() { git --no-lazy-fetch --no-replace-objects -C "$repo" "$@"; }
+  [ "$(review_git rev-parse --is-shallow-repository)" = false ] || exit 1
+  revision=$(review_git rev-parse --verify 'HEAD^{commit}') || exit 1
+  base=$(review_git merge-base --all refs/heads/main "$revision") || exit 1
+  [ "$(printf '%s\n' "$base" | wc -l)" -eq 1 ] || exit 1
+  python3 -I praxislint-review/scripts/runner.py quick --repo "$repo" --revision "$revision" --base "$base"
+)
+```
+
+`compared` подтверждает только сравнение путей. Сохрани `base` из ответа. После исправления повтори исходный сценарий с той же базой и новым `HEAD`.
+
+`compared` covers paths only. Save the returned `base`. After the fix, recheck the original scenario against that same base and the new `HEAD`.
+
 ## Границы команды · Command limits
 
 `praxislint-quick-1` compares two local committed trees. The given base must be an ancestor of the head. Confirm the correct start independently. The output lists path metadata only. It makes no findings. Files in the working tree, unstaged edits and intermediate history are outside the comparison. Treat paths as untrusted private data.
@@ -56,9 +78,9 @@ If a second caller is unavailable, limit the conclusion to the first. At 99.5 th
 | `sameContent` | Совпадение содержимого в показанной части. Возможен перенос / equal content among listed paths, possible move. |
 | `filtered`, `omitted` | Нестандартные объекты, ограниченные имена и каталоги, затем пути сверх 128 / excluded objects, names or directories, then paths beyond 128. |
 
-Пустой список при пропусках не подтверждает отсутствие правок. Для скрытых путей укажи пробел. Состав списка не доказывает новизну. Если нужен структурированный отчёт, передай обычный запрос `report` в режиме `diff` с `onlyNew=true`, точными `base` и `revision` на stdin той же команды с флагом `--report`. В `comparison` каждого FAIL укажи `before`, `change`, `after` и `novelty` со значением `new`, `existing` или `unknown`. Только `report.tasks` содержит новые задачи. Полный отчёт сохраняет все наблюдения. Сверь ссылки и причинность вручную.
+Пустой список при пропусках не подтверждает отсутствие правок. Для скрытых путей укажи пробел. Состав списка не доказывает новизну. Если нужен структурированный отчёт, передай обычный запрос `report` в режиме `diff` с `onlyNew=true`, точными `base` и `revision` на stdin той же команды с флагом `--report`. Для каждого FAIL обязателен объект `comparison` с полями `before`, `change`, `after` и `novelty` (`new`, `existing` или `unknown`). Если установить новизну не удалось, опиши пробелы в сравнении и задай для `novelty` значение `unknown`. Такие замечания попадут в `report.omitted`. Только `report.tasks` содержит новые задачи. Полный отчёт сохраняет все наблюдения. Сверь ссылки и причинность вручную.
 
-A partial list cannot prove a clean PR. If you already have a structured `report` request, add `--report` and supply it on stdin with mode `diff`, `onlyNew=true` and matching commit IDs. Include the before, change, after and novelty fields described above. Only `report.tasks` selects new tasks. The full report keeps other observations. The reviewer verifies sources and causation.
+A partial list cannot prove a clean PR. If you already have a structured `report` request, add `--report` and supply it on stdin with mode `diff`, `onlyNew=true` and matching commit IDs. Each FAIL requires a `comparison` object with `before`, `change`, `after` and `novelty` (`new`, `existing` or `unknown`). If the evidence is inconclusive, describe the gaps and set `novelty` to `unknown`. These findings appear in `report.omitted`. Only `report.tasks` selects new tasks. The full report keeps other observations. The reviewer verifies sources and causation.
 
 `--report` отклоняет новые задачи без видимых изменений. При `partial` сначала уточните пропущенные пути. Проверьте вручную описание окна `window`, даже когда ID совпадают.
 

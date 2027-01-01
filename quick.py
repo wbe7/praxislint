@@ -89,6 +89,13 @@ def report(scope, request):
     if request.get('mode') != 'diff' or request.get('onlyNew') is not True:
         raise ValueError('Expected a diff report with onlyNew=true')
     result = assessment.run(request, assess=True)
+    for i, op in enumerate(request['operations']):
+        for j, row in enumerate(op.get('observations', [])):
+            if row['status'] == 'FAIL' and 'comparison' not in row:
+                raise ValueError(
+                    f'operations[{i}].observations[{j}] FAIL requires comparison '
+                    'with before, change, after and novelty. Use novelty="unknown" '
+                    'when the evidence cannot establish whether the issue is new.')
     if result['tasks'] and not scope['paths']['changes']:
         raise ValueError('No visible changes to support new tasks')
     return dict(scope, report=result)

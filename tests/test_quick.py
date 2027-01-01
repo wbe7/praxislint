@@ -105,6 +105,34 @@ class Quick(unittest.TestCase):
         self.assertEqual(result['tasks'], [])
         self.assertEqual(len(result['omitted']), 2)
 
+    def test_explicit_comparison_required_only_for_quick_failures(self):
+        base = self.commit({'prices': 'once'})
+        head = self.commit({'prices': 'twice'})
+        data = json.loads((bundle.ROOT / 'examples/report.json').read_text())
+        data.update(base=base, revision=head, onlyNew=True)
+        failures = [row for row in data['operations'][0]['observations'] if row['status'] == 'FAIL']
+        for row in failures:
+            row['comparison']['novelty'] = 'unknown'
+        cli = [sys.executable, bundle.ROOT / 'praxislint.py']
+        cmd = [*cli, 'quick', '--repo', self.repo, '--revision', head, '--base', base, '--report']
+        report = json.loads(subprocess.check_output(cmd, input=json.dumps(data).encode()))['report']
+        self.assertEqual(report['tasks'], [])
+        self.assertEqual([item['novelty'] for item in report['omitted']], ['unknown', 'unknown'])
+
+        row = failures[-1]
+        row['comparison'] = {'novelty': 'new'}
+        partial = subprocess.run(cmd, input=json.dumps(data).encode(), capture_output=True)
+        self.assertEqual(partial.returncode, 2)
+        del row['comparison']
+        payload = json.dumps(data).encode()
+        ordinary = json.loads(subprocess.check_output([*cli, 'report'], input=payload))
+        self.assertEqual(ordinary['omitted'], report['omitted'])
+        missing = subprocess.run(cmd, input=payload, capture_output=True)
+        self.assertEqual(missing.returncode, 2)
+        self.assertFalse(missing.stdout)
+        for field in ('comparison', 'before', 'change', 'after', 'novelty', 'unknown'):
+            self.assertIn(field, missing.stderr.decode())
+
     def test_installed_skill_and_cli(self):
         base = self.commit({'config': 'original'})
         head = self.commit({'config': 'changed'})
