@@ -29,7 +29,8 @@ def skill_digest(skill, items):
     return digest_obj.hexdigest()
 
 
-def references(sources, rules, heading):
+def references(sources, rules, skill):
+    heading = '**{}**' if skill == INIT else '## {}'
     guide = guidance(rules)
     areas = defaultdict(list)
     facts, events = defaultdict(list), defaultdict(list)
@@ -76,6 +77,10 @@ def references(sources, rules, heading):
                 title, url = sources[key]
                 links.append(title if url == '-' else f'[{title}]({url})')
             text.append(' · '.join(links))
+        if area == 'DEL':
+            text.append('[Обязательный ресурс / Required resource](profile.md)')
+            if skill == REVIEW:
+                text.append('[Повторная приёмка поставки / Rechecking a delivery](drift.md)')
         yield area + '.md', ('\n\n'.join(text) + '\n').encode()
 
 
@@ -101,8 +106,7 @@ def _files():
             yield ref + name, (CAT / name).read_bytes()
         for name in COMMON:
             yield ref + name, (ROOT / 'docs' / name).read_bytes()
-        heading = '**{}**' if skill == INIT else '## {}'
-        for name, data in references(sources, rules, heading):
+        for name, data in references(sources, rules, skill):
             yield ref + name, data
 
 

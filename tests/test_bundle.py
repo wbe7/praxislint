@@ -77,6 +77,21 @@ class Bundle(unittest.TestCase):
                 for event in row['events'].split(','):
                     self.assertIn(key, events.split(f'- `{event}` ')[1].splitlines()[0].split())
 
+    def test_delivery_examples_are_reachable_offline(self):
+        for skill in (bundle.INIT, bundle.REVIEW):
+            refs = skill + '/references/'
+            delivery = self.items[refs + 'DEL.md'].decode()
+            self.assertIn('](profile.md)', delivery)
+            self.assertIn('Required resource', self.items[refs + 'profile.md'].decode())
+            if skill == bundle.REVIEW:
+                self.assertIn('](drift.md)', delivery)
+                drift = self.items[refs + 'drift.md'].decode()
+                for title in ('Повторная приёмка поставки', 'Rechecking a delivery',
+                              'Compose', 'Kubernetes'):
+                    self.assertIn(title, drift)
+            else:
+                self.assertNotIn('](drift.md)', delivery)
+
     def test_manifest_contract(self):
         for missing in ('praxislint-review/SKILL.md', 'praxislint-init/agents/openai.yaml',
                         'praxislint-init/SKILL.md', 'praxislint-review/references/policy.md'):

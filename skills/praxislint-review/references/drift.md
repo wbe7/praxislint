@@ -120,6 +120,25 @@ python3 praxislint.py drift --project examples/project.json --previous examples/
 - При потере адреса или доступа укажи UNKNOWN с конкретной границей данных и следующим шагом при новом аудите. Пустой источник или открытая проблема адреса в связанном сценарии снимают определённость. Команда не открывает ссылки и не проверяет истинность описаний. Проверяющий сверяет их с разрешённым снимком. Сохрани исходные экспорты без правки. Контрольная сумма Drift выявляет случайное изменение файла, подлинность материалов проверяй отдельно.
 - При изменении формата используй совместимую версию программы. Не переноси состояния подстановкой хеша или имени правила.
 
+## Повторная приёмка поставки · DEL-001 и DEL-002
+
+Сверяй готовые синтетические протоколы. Проверяющий не меняет права, не перезапускает процессы и не вызывает отказ. Для [бэклога](backlog.md) и [Brief](brief.md) сохрани исходный путь, режим, обязательство и окно результата. В Drift оставь условия прежними. Версию, экземпляр и ID операции укажи в свидетельстве каждого наблюдения.
+
+| Этап | Compose · выдача квитанции | Kubernetes · обработка задания |
+|---|---|---|
+| Договор | До выдачи квитанции нужна запись в файловом журнале. При пересоздании сохраняются и записи, и возможность выдачи. | Каждое принятое задание должно дать результат через очередь Q за минуту, в том числе после замены обработчика. |
+| Состав (DEL-001) | Дополнительный файл есть, но профиль журнала выключен. В итоговом составе нет компонента журнала или замены. | В выбранном варианте манифеста нет привязки обработчика к Q или эквивалентного маршрута. |
+| Доступ (DEL-001) | Профиль включён. После смены UID:GID в образе итоговые группы процесса, права и ACL файла исключают дозапись. | Привязка к Q восстановлена. Политика брокера запрещает новой учётной записи обработчика получать сообщения из Q. |
+| Допустимый вариант | При другом UID дополнительная группа даёт право дозаписи. | Другая разрешённая роль даёт право получать сообщения из Q. |
+| Повторная приёмка (DEL-002) | В поставке C3 экземпляр c1 записал R1 до выдачи. После пересоздания c2 из C3 сохранилась R1, а c2 записал R2 до выдачи второй квитанции. | В поставке K3 обработчик k1 завершил J1 за 12 с. После замены трасса J2 связывает ожидаемый результат за 14 с с новым k2 из K3. |
+| Парный контроль (DEL-002) | Исключена только дозапись. Процесс healthy, записи R3 нет, выдача отклонена. Проверка выявила отказ. | Исключено только получение из Q. Проба процесса успешна. Через минуту у принятого J3 нет результата. Проверка выявила отказ. |
+
+Раздели основания для пропуска ресурса и отказа в доступе. План описывает только замысел. При неизвестных правах или процессе оставь совместимость UNKNOWN и запроси очищенные сведения о действующей роли или группах и ограничениях ресурса. Смена UID сама по себе не доказывает отказ. При необязательном ресурсе или подтверждённой замене конкретный профиль не нужен.
+
+До `release.published` оцени предусмотренный способ проверки. Общая проба подтверждает только измеренное свойство. Отдельная сетевая проба для каждой функции не обязательна. Для разовой выгрузки без обещания повторной работы после перезапуска достаточно сверить результат новой версии и различающий контроль. DEL-005, OPS-008, OBS-004, OPS-001 и OBS-010 оценивай по их собственным условиям.
+
+При доказанном отказе обязательной операции в поставке укажи владельцу условие остановки выпуска. Ожидаемый отказ в парном контроле показывает чувствительность проверки. Если проверка засчитала его как успех, способ проверки непригоден. Оставь приёмку открытой, пока нет различающего контроля, привязки к новой версии или результата после требуемой замены. Ответ старой реплики и ручная правка одного экземпляра не подтверждают поставку. Пробел в данных сам по себе не доказывает отказ функции.
+
 ## English
 
 > Include a reusable sample with this Standard review. Preserve passing guarantees even when they have no task. Tell me when to check them again.
@@ -143,3 +162,22 @@ If you see `Legacy Drift`, that snapshot lost the original spelling. Replay the 
 A prior Drift file can preserve earlier decisions across gaps. Inspect `before` and `current` for each entry, including passing commitments without tasks. Verify the actual sources, revision order, object identity and policy before relying on a change. Missing evidence, disputed findings and skipped checks cannot prove regression or recovery. A passing check never closes a task automatically. Use the separate backlog acceptance process.
 
 An ambiguous entry stays unresolved across omissions and smaller samples. Identify the entries separately in the map or start a new chain from a manually verified baseline. A contradiction on the reference revision invalidates that reference. For comparable decisions under one catalog, applicability transitions involving N/A take precedence over local policy changes. Check both commitments. Older readers may reject the optional `ambiguousEntries` field. Use one updated kit throughout and re-export from the original sessions and maps if older snapshots may have lost a collision or dispute.
+
+### Rechecking a delivery · DEL-001 and DEL-002
+
+Compare prepared synthetic records only. Do not restart processes, change permissions or induce failures. Carry the same path, mode, promise and result window into the [backlog](backlog.md) and [Brief](brief.md). Keep Drift conditions stable. Cite the release, instance and operation ID for each observation.
+
+| Step | Compose · issue a receipt | Kubernetes · process a job |
+|---|---|---|
+| Promise | Append to the file journal before issuing each receipt. Both records and issuance must survive instance replacement. | Each accepted job must produce its expected result via queue Q within one minute, including after worker replacement. |
+| Composition (DEL-001) | The extra file exists but the journal profile is off. The effective deployment lacks the journal component or an equivalent. | The selected manifest variant lacks a worker binding to Q or an equivalent route. |
+| Access (DEL-001) | The profile is now enabled. After the image changed UID:GID, effective process groups, file permissions and ACLs rule out append access. | The binding is restored. Broker policy denies the new worker account permission to receive from Q. |
+| Valid alternative | A supplementary group allows append under a different UID. | Another permitted role allows receiving from Q. |
+| Recheck (DEL-002) | Instance c1 of C3 logged R1 before issuance. After recreation from C3, c2 still saw R1 and logged R2 before issuing the second receipt. | Worker k1 of K3 completed J1 in 12 s. After replacement the J2 trace ties the expected result in 14 s to the new k2 of K3. |
+| Paired control (DEL-002) | Only append access is removed. The process is healthy, R3 is absent and issuance is rejected. The check detects failure. | Only receive access to Q is removed. The process probe passes. Accepted J3 has no result after one minute. The check detects failure. |
+
+Record separate grounds for omission and denied access. A plan establishes intent only. If process identity or permissions are unknown, keep compatibility UNKNOWN and request sanitized evidence of effective roles or groups and resource restrictions. A UID change alone proves no failure. An optional resource or verified equivalent needs no specific profile.
+
+Before `release.published`, assess the planned check. A general probe establishes only what it measures. No separate network probe is required per function. For a one-off export without a restart promise, verify the new version’s result and the distinguishing control. Apply DEL-005, OPS-008, OBS-004, OPS-001 and OBS-010 only under their own conditions.
+
+Give the owner a release stop condition for confirmed failure of a required operation in the delivery. Expected failure in the paired control shows sensitivity. A check that passes that control is inadequate. Keep acceptance open without a distinguishing control, attribution to the new version or evidence after a required replacement. An old replica’s response or a manual repair on one instance cannot validate the delivery. Missing evidence alone does not prove functional failure.

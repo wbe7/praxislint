@@ -2,7 +2,7 @@
   "format": "praxislint-report-1",
   "projectId": "parcel-desk",
   "revision": "parcel-1",
-  "digest": "afe27de298adfdca83f74109e89dcd2d2191ef9204634d28cec672291a1dca41",
+  "digest": "79b013466cf64d8837f468292b2b6feb3530b39066055ed2eaf8ab7883026d42",
   "checks": [
     {
       "key": "F1.1",
@@ -40,7 +40,7 @@
       "level": "must",
       "status": "PASS",
       "category": "observation",
-      "source": "delivery.txt:9 · Reservation probe passed."
+      "source": "delivery.txt:9 · On parcel-1/W1 the probe confirmed C and detected the denied write for D."
     }
   ]
 }

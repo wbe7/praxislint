@@ -6,5 +6,5 @@ Workers run independently. SIGTERM stops intake and allows 30 seconds to drain. 
 All roles emit structured stdout without request bodies. Request IDs are logged by API only. A one-off restore command uses the release image.
 Nightly snapshots configured. Recovery objective is two hours. No restore exercise record, elapsed time or post-restore reconciliation provided.
 ADR-02: two VMs under a process supervisor. Keep while one team can roll back within 15 minutes. Revisit orchestration after two slower rollbacks in a quarter.
-Promotion requires an order-to-reservation probe before traffic shift. A failed probe restores the previous digest. CI record: parcel-1 probe passed.
+Promotion requires an order-to-reservation probe before traffic shift. A failed probe restores the previous digest. CI record for parcel-1, worker W1: order C produced one reservation. With writes denied for control order D, HTTP health stayed green and the reservation probe correctly failed. This gate checks initial promotion only.
 Inventory: no model calls or agent-driven deployment. Store identity, order ID and product units persist. Retention policy not supplied.

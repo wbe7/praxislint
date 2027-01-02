@@ -26,7 +26,7 @@
     "SEC": "Keep tenant isolation on every query and the denial test. Production permissions were outside the sample (service.txt:4,11).",
     "PRV": "Bodies are excluded from logs. Retention of stored identifiers remains unknown (delivery.txt:6,10).",
     "SUP": "Pinned base and locked dependencies constrain build inputs. No independent provenance check (delivery.txt:2).",
-    "DEL": "DEL-002 applies at promotion. The reservation probe passed for parcel-1. Keep the rollback path (delivery.txt:9).",
+    "DEL": "DEL-002 applies at promotion. On parcel-1/W1 the probe confirmed order C and detected the denied write for D. Keep the rollback path (delivery.txt:9).",
     "OPS": "A two-hour objective and nightly snapshots do not establish recovery time. Request a timed restore and check outstanding orders (delivery.txt:7).",
     "TST": "CI covers duplicate POSTs but misses the restart between commit and ACK (service.txt:11).",
     "UX": "202 provides a status URL. There is no evidence of how a delayed order is explained to a buyer (service.txt:4).",

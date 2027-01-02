@@ -17,7 +17,7 @@
 - **Revision** · ` parcel-1 `
 - **Purpose and scope** · Synthetic training case. Trace one order from HTTP acceptance to warehouse reservation, then examine deployment and recovery.
 - **Limitations** · Prepared evidence in service.txt and delivery.txt. No live systems, load tests, independent review or exhaustive coverage.
-- **Catalog** · ` afe27de298adfdca83f74109e89dcd2d2191ef9204634d28cec672291a1dca41 `
+- **Catalog** · ` 79b013466cf64d8837f468292b2b6feb3530b39066055ed2eaf8ab7883026d42 `
 
 ## Keep
 
@@ -42,7 +42,7 @@
 - **Reliability · REL** · REL-006 applies to delivery after restart. ACK after commit is necessary here but leaves a replay window (service.txt:6–9).
 - **Performance · PERF** · No throughput data. Measure the oldest pending order before deciding whether capacity is the constraint (service.txt:12).
 - **Observability and SRE · OBS** · OBS-003 applies to the queue. Depth alone cannot distinguish a recent arrival from a stuck job. Carry the request ID into worker logs (delivery.txt:6).
-- **Delivery and operations · DEL** · DEL-002 applies at promotion. The reservation probe passed for parcel-1. Keep the rollback path (delivery.txt:9).
+- **Delivery and operations · DEL** · DEL-002 applies at promotion. On parcel-1/W1 the probe confirmed order C and detected the denied write for D. Keep the rollback path (delivery.txt:9).
 - **Dependencies and builds · SUP** · Pinned base and locked dependencies constrain build inputs. No independent provenance check (delivery.txt:2).
 - **Kubernetes and infrastructure · OPS** · A two-hour objective and nightly snapshots do not establish recovery time. Request a timed restore and check outstanding orders (delivery.txt:7).
 - **User journeys · UX** · 202 provides a status URL. There is no evidence of how a delayed order is explained to a buyer (service.txt:4).
