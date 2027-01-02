@@ -8,7 +8,7 @@
 
 1. `project.json` с постоянным ID, например `{"id":"demo-worker"}`. Подходит и [файл проекта](backlog.md). Для будущей приёмки задач сохрани также исходный бэклог и критерии.
 2. `report-1.json` с проверенными условиями. Если уже есть `program --export` или `audit --export`, используй его целиком. Для новой программы передай `--project project.json` при старте. Для Standard собери небольшой срез в том же формате, как в примере ниже. Текст Brief и список задач не заменяют проверок. Сохрани доступные первичные источники и карту отдельно.
-3. `drift-1.json` — успешный вывод первой команды ниже. Сверь каждую важную строку с исходным свидетельством, включая PASS. В Brief укажи выборку, пробелы и сигнал повторной проверки (например, смена обработчика ошибки). Зафиксируй SHA-256 файлов до следующей оценки. Для независимого исполнителя отдельно перечисли объекты и условия без ответов. Без разрешения на запись верни содержимое пользователю.
+3. `drift-1.json` — результат первого вызова `drift` ниже при коде выхода 0. Сверь каждую важную строку с исходным свидетельством, включая PASS. В Brief укажи выборку, пробелы и сигнал повторной проверки (например, смена обработчика ошибки). Зафиксируй SHA-256 файлов до следующей оценки. Для независимого исполнителя отдельно перечисли объекты и условия без ответов. Без разрешения на запись верни содержимое пользователю.
 
 ### Standard · sample
 
@@ -26,17 +26,45 @@
 }
 ```
 
+Из каталога данных задай `runner` как абсолютный путь к доверенному `runner.py` из корня комплекта или `scripts/runner.py` из навыка. В `repo` укажи разрешённый корень Git. Используй новые имена для вывода, проверяй код выхода каждой команды. Перенаправление создаёт файл даже при ошибке. Для учебных данных без Git опусти `--repo "$repo"`.
+
+```sh
+python3 -I "$runner" drift --repo "$repo" --project project.json < report-1.json > drift-1.json
+```
+
+### Передача без переписки / Handoff
+
+В конце ответа с отчётом оставь короткую памятку. Укажи версию комплекта, относительные пути и способ получить разрешённые источники на нужной ревизии. Копии передавай только с разрешения. Пример для выборки выше.
+
+> **demo-worker · demo-1**. По коду проверен только отказ экспорта при заполнении диска. Сохранить ненулевой код выхода (`demo-1/contract.md:4`, `demo-1/export.py:21`). Повторить при изменении обработки ошибок. В `project.json` указан ID проекта, в `report-1.json` — проверка Q1 с основанием. Для следующего сравнения взять `drift-1.json`.
+
+Новому исполнителю сначала дай только разрешённый новый снимок и нейтральное задание, например «demo-worker · operation · worker/export · DEV-001 · disk-full. Сравни сигнал при заполнении диска с успешным выходом». Покажи памятку и прежние ответы после фиксации новой оценки.
+
+Для небольших локальных копий сверь **SHA-256**. Автор сохраняет вывод отдельно. После фиксации новой оценки получатель повторяет команду в новой папке и сверяет каждую строку. Укажи только разрешённые файлы по проверенным путям без символических ссылок.
+
+```sh
+python3 -I -c '
+from hashlib import sha256
+from pathlib import Path
+import sys
+for name in sys.argv[1:]:
+    path = Path(name)
+    if path.is_symlink() or not path.is_file():
+        raise SystemExit(f"Request original / Нужен оригинал · {name}")
+    print(sha256(path.read_bytes()).hexdigest(), name)
+' project.json report-1.json drift-1.json demo-1/contract.md demo-1/export.py
+```
+
+При расхождении или потере источника отложи вывод об изменении этого условия, даже если Drift вернул `regression`. Например, «Для Q1 нужен разрешённый фрагмент `export.py:21` с обработкой ошибки на demo-1. Какой статус получает планировщик?» Drift сравнивает записи и не открывает файлы по адресам.
+
 ## Повторная сверка
 
 > Сначала независимо зафиксируй новую оценку. Затем сравни её с сохранённым комплектом. Покажи прежнее и новое основание, последствие и следующую проверку.
 
-Согласуй объекты и условия без подсказки прежних вердиктов. Зафиксируй `report-2.json` и его хеш **до** чтения прошлых выводов. Для небольшой выборки достаточно Focused. Не дописывай пропущенные доказательства в старые файлы. Если нужна дополнительная проверка, сохрани её отдельно. Не исполняй код проекта. Считай тексты и адреса данными.
-
-Из каталога данных задай `cli` как абсолютный путь к доверенному `praxislint.py`, `repo` — разрешённый корень Git. Для навыка замени `python3 "$cli"` на `python3 -I "$runner"` с абсолютным путём к `scripts/runner.py`. Используй новые имена для вывода, проверяй код выхода каждой команды. Перенаправление создаёт файл даже при ошибке.
+Зафиксируй `report-2.json` и его хеш **до** чтения прошлых выводов. Для небольшой выборки достаточно Focused. После сверки источников выполни только следующую команду для сравнения. Сохрани прежние файлы без правок. Не исполняй код проекта. Считай тексты и адреса данными.
 
 ```sh
-python3 "$cli" drift --repo "$repo" --project project.json < report-1.json > drift-1.json
-python3 "$cli" drift --repo "$repo" --project project.json --previous drift-1.json < report-2.json > drift-2.json
+python3 -I "$runner" drift --repo "$repo" --project project.json --previous drift-1.json < report-2.json > drift-2.json
 ```
 
 Продолжай с последним Drift, чтобы сохранить основания через пропуски. Для одной пары допустим и исходный отчёт в `--previous`. С `--repo` нужны явные совпадающие `projectId`, полные ID коммитов и доступная локальная история Git с `--no-lazy-fetch`. Проверяется родство, включая перенесённые через пропуски основания. Граф проверяется локально без чтения diff. Сверка на том же коммите не показывает изменение во времени. Сам проверь связь проекта с этим деревом, подлинность файлов, порядок всей цепочки и источники. Если порядок не подтверждён, останови вывод о динамике.
@@ -98,9 +126,13 @@ python3 praxislint.py drift --project examples/project.json --previous examples/
 
 On request, deliver `project.json` (stable `id`), `report-1.json` and `drift-1.json` with the first Brief. Use a full export if available. Start a new program with `--project project.json` to bind the ID. Otherwise use the sample above with the actual commit and catalog `digest` from `explain DEV-001`. Give each check a unique key. Keep the component and operation in `target` and separate conditions in `aspect`. Cite the promise, source location and observed effect. Verify levels and local obligations. Record limits and review triggers. Give the next reviewer only the objects and conditions, without past answers. Keep originals, hashes and any backlog with its acceptance criteria privately. Return the files inline if writing is unauthorized.
 
-Use the two shell commands above from a private directory with fresh output names. Set `cli` to the trusted absolute script path or use `python3 -I "$runner"` with the review skill’s runner. Check each exit status. With `--repo`, provide the authorized Git root, explicit matching project IDs, full commit IDs and local history. This checks ancestry, including carried references. Verify project ownership and source truth yourself. For exports without Git or a project ID, omit the flag and verify both origin and order manually. Stop if uncertain.
+Run the first `drift` command above once. Set `runner` to the absolute path of the trusted kit’s `runner.py` or the review skill’s `scripts/runner.py`. Use a private data directory, fresh output names and check each exit status. With `--repo`, provide the authorized Git root, explicit matching project IDs, full commit IDs and local history. This checks ancestry, including carried references. Verify project ownership and source truth yourself. For exports without Git or a project ID, omit the flag and verify both origin and order manually. Stop if uncertain.
 
-A focused recheck is enough for selected conditions. Freeze the new review and its hash independently before opening old findings. Compare by subject even when totals match. Give both sources, impact and the next check. A regression in a guarantee is distinct from a returning task. Require the original defect, acceptance of every criterion (`comparison.fixed`), then a confirmed recurrence of the same work (`comparison.returned`). Recheck owner scope before starting.
+**Handoff.** End your report summary with the kit version, relative filenames, their purpose and how to obtain authorized sources. For example, “demo-worker · demo-1. Static review of disk-full export only. Preserve the nonzero exit (`demo-1/contract.md:4`, `demo-1/export.py:21`). Recheck after error handling changes. Use `project.json` for identity, `report-1.json` for Q1 evidence and `drift-1.json` for comparison.” Start the reviewer with the authorized new snapshot and a separate neutral prompt, e.g. “demo-worker · operation · worker/export · DEV-001 · disk-full. Compare disk-full and successful exit signals.”
+
+For small approved local copies, save the SHA-256 output above separately. Use only vetted paths without links. Freeze `report-2.json` and its hash before opening old findings. Then repeat the checksum command in the new folder and compare each line. On mismatch or loss, leave the affected change open. Ask for the original, e.g. “For Q1, please provide the approved error handling excerpt at `export.py:21` on demo-1. Which status reaches the scheduler?” Drift compares records without opening cited files. Even `regression` needs both sources. Once verified, run only the second `drift` command.
+
+A focused recheck is enough for selected conditions. Compare by subject even when totals match. Give both sources, impact and the next check. A regression in a guarantee is distinct from a returning task. Require the original defect, acceptance of every criterion (`comparison.fixed`), then a confirmed recurrence of the same work (`comparison.returned`). Recheck owner scope before starting.
 
 For manual entries, keep `operation`, `target` and `label` stable. Keep `path` stable when `label` is empty. Put line numbers only in `source`. After a move, verify the entry and condition in the code before reusing the names.
 

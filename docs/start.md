@@ -153,6 +153,16 @@ cmd.exe /d /c "py -3 -X utf8 praxislint.py brief --markdown < examples/orders/no
 cmd.exe /d /c "py -3 -X utf8 praxislint.py brief --html < examples/orders/notes.ru.json"
 ```
 
+## Повторная проверка / Recheck
+
+> $praxislint-review Вместе с первым отчётом подготовь [комплект для повторной проверки](drift.md). В конце укажи, что сохранить, когда перепроверить и где взять основания. Отдельно дай задание без прежних ответов.
+
+> $praxislint-review Include a [recheck sample](drift.md#english) with this first review. End with what to preserve, when to recheck and where to find the evidence. Give me a separate prompt without past answers.
+
+В новой сессии начните с задания и нового снимка. После фиксации оценки сверьте контрольные суммы и источники, затем используйте `drift --previous`. При утрате источника запросите конкретный файл и ревизию.
+
+Start a new session with the neutral prompt and new snapshot. Once the review is frozen, verify hashes and sources, then use `drift --previous`. Ask for the exact file and revision if evidence is missing.
+
 ## Maintenance
 
 [Откат / Rollback](#rollback) · [Удаление / Removal](#удаление--removal)
