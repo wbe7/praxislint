@@ -17,7 +17,9 @@ Give the reviewer the approved snapshot and full commit ID, readable paths, comp
 | [Plan](roadmap.md) | “Order reviewed tasks by impact, effort and dependencies. What should wait and what would change that decision?” |
 | [Recheck](matching.md) and [Drift](drift.md) | “At the first review, give me a reusable Drift sample including key passes. For the next review, freeze current findings first. Test each old acceptance criterion and its control case. Compare commitments, including prior passes. Separate regressions from lost evidence.” |
 
-**Project instructions.** Ask “Use $praxislint-init to preview the smallest change to AGENTS.md that checks behavior and user guidance before handoff. Show conflicts. Make no edits.” Keep original bytes, review nested rules and approve changes separately. If applied, repeat the preview and expect an empty diff.
+**Project instructions.** Preview is the default. “Use $praxislint-init to show the smallest AGENTS.md diff for checking behavior and user guidance before handoff.” The reply explains effects and conflicts without writing files.
+
+For Apply, an explicit request such as “Apply the proposed handoff check to the root AGENTS.md only” suffices once. Check nested rules and preserve manual lines. Stop without writing on conflicts, symlinks, ambiguous markers or concurrent edits. Expect an empty second diff. Preview the inverse for just those additions. Undo only on explicit request with unchanged context and verify the original bytes. CI, global settings and installed skills stay unchanged.
 
 ## FAQ
 
@@ -63,7 +65,9 @@ Give the reviewer the approved snapshot and full commit ID, readable paths, comp
 | [Roadmap](roadmap.md) | «Расставь проверенные задачи по риску, стоимости и зависимостям. Что отложить и при каких условиях пересмотреть?» |
 | [Повторная проверка](matching.md) и [Drift](drift.md) | «При первом аудите подготовь выборку для Drift с важными PASS. При повторном сначала зафиксируй новые выводы. Сверь исправления с критериями приёмки и соседним штатным случаем. Сравни прежние обязательства, включая выполненные. Отдели регрессии от пропавших данных». |
 
-**Внедрение в AGENTS.md.** «Используй $praxislint-init. Покажи минимальный diff для проверки эффекта и документации перед сдачей. Объясни конфликты. Файлы не меняй». Сохраните исходные байты, сверьте вложенные правила и отдельно согласуйте применение. После изменения повторный просмотр должен вернуть пустой diff.
+**Внедрение в AGENTS.md.** По умолчанию действует Preview. «Используй $praxislint-init. Покажи минимальный diff для AGENTS.md с проверкой эффекта и документации перед сдачей». Навык объяснит последствия и конфликты в ответе без записи.
+
+Для Apply достаточно одного явного поручения «Примени предложенную проверку перед сдачей только в корневом AGENTS.md». Сверьте вложенные правила и сохраните ручные строки. При конфликте, символической ссылке, неоднозначных маркерах или конкурентной правке остановитесь без записи. Повторный diff должен быть пустым. Покажите обратный diff только для этих добавлений. Отменяйте их лишь по явному запросу при неизменном контексте и сверьте исходные байты. CI, глобальные настройки и установленные навыки остаются без изменений.
 
 ### Частые вопросы
 

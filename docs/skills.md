@@ -15,7 +15,7 @@ npx skills@1.13.1 add wbe7/praxislint --list
 Откройте новую сессию Codex. Выберите задачу.
 
 - **Аудит** · «Используй $praxislint-review в Quick. Проверь изменения относительно main, приведи свидетельства и ограничения. Ничего не меняй».
-- **Инструкции** · «Используй $praxislint-init. Покажи минимальный diff для AGENTS.md с учётом местных правил. Не применяй его».
+- **Инструкции** · [Preview по умолчанию и Apply по явному поручению](guide.md) · «Используй $praxislint-init. Покажи минимальный diff для AGENTS.md с учётом местных правил. Не применяй его».
 
 Review содержит Python-команды и справочники. Init вызывается явно и работает по инструкциям. Для полного CLI, примеров, doctor, проверки SHA-256 и отката используйте [поставку ZIP](start.md). Оба навыка работают с локальными ресурсами. Сам агент может передавать контекст своему провайдеру.
 
@@ -26,7 +26,7 @@ Start with Node.js and npx, Git and Python 3.10–3.14. Review the [files](../sk
 List both skills with `npx skills@1.13.1 add wbe7/praxislint --list`. To install from GitHub's default branch for your account, copy the entire block for [macOS / Linux](../README.md#get-started) or [Windows](#windows), including the path checks. For just one, keep its name after `--skill` and drop the other. To pin a published version, for example, use `wbe7/praxislint@v0.9.13` as the source. Open a new Codex session.
 
 - **Review** · “Use $praxislint-review in Quick mode against main. Show evidence and gaps. Read only.”
-- **Setup** · “Use $praxislint-init to preview a minimal AGENTS.md diff. Preserve local instructions. Do not apply.”
+- **Setup** · [Preview by default and Apply on explicit request](guide.md) · “Use $praxislint-init to preview a minimal AGENTS.md diff. Preserve local instructions. Do not apply.”
 
 Review includes its Python runner and references. Init is an explicit instruction skill. Both use local resources. Your agent may send context to its provider. For the full CLI, samples, doctor, SHA-256 verification and rollback, choose the [ZIP kit](start.md#english).
 
