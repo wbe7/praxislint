@@ -54,6 +54,28 @@ Name the subject, interval and evidence in `eventSource`. Only mark a window com
 
 Compare the catalog level with the effective level for this object. An explicit promise may strengthen it only on the paths it covers. Cite the terms and their source. If the link is unclear, keep the baseline and ask what binds this operation. A possible ceiling does not establish a requirement. Recheck earlier observations against late terms before relying on them.
 
+### DEL-001 · Обязательный ресурс / Required resource
+
+Для существенной операции укажи режим и основание из профиля проверки или локального контракта. Свяжи ревизию среды с исходниками, неизменяемым артефактом и версией параметров без их значений. Для каждого обязательного ресурса запиши два вывода с отдельными свидетельствами.
+
+1. **Включение.** Для этой версии различай наличие файла, выбор профиля запуска и итоговую привязку. Если известен только план, опиши только состав по плану. Зафиксируй доказанный пропуск даже при неизвестных правах. При необязательном ресурсе или подтверждённой эквивалентной привязке не требуй конкретного профиля.
+2. **Совместимость.** Установи, какой процесс выполняет действие после всех переопределений. Сверь его фактическую идентичность и полномочия с ограничениями ресурса в этом режиме. Учти другие разрешённые способы доступа. Смена идентификатора сама по себе не доказывает отказ. Если процесс или права неизвестны, оставь совместимость UNKNOWN и назови недостающее очищенное свидетельство. После восстановления привязки проверь доступ заново.
+
+- **Compose.** Выдача квитанции требует записи в файловом журнале. Дополнительный файл есть, но профиль не выбран и в поставке нет компонента журнала или эквивалента. После включения профиля новый образ меняет UID:GID. Если сводка групп, прав и ACL подтверждает запрет дописывания, зафиксируй несовместимость. Если дополнительная группа даёт запись, другой UID допустим.
+- **Kubernetes.** Для результата принятого задания обработчик должен получать сообщения из нужной очереди. В выбранном варианте манифеста привязка отсутствует. После её восстановления политика брокера запрещает новой учётной записи получение сообщений. Если другая разрешённая роль даёт это право на ту же очередь, доступ подтверждён.
+
+Применяй DEL-005 и OPS-008 только при выполнении собственных условий каждого правила.
+
+For a material operation, cite the review profile or local contract that requires the resource in this mode. Trace the deployed revision to source, immutable artifact and configuration version without exposing values. Record separate evidence for each conclusion.
+
+1. **Inclusion.** Distinguish file presence, launch profile selection and the effective binding for this version. A plan alone supports conclusions about the plan only. Record a proven omission even when permissions are unknown. An optional resource or a verified equivalent binding requires no specific profile.
+2. **Compatibility.** Identify the acting process after all overrides. Compare its effective identity and permissions with the required action and resource restrictions in this mode. Consider alternative grants. An identity change alone does not prove failure. If the process or permissions are unknown, keep compatibility UNKNOWN and name the missing sanitized evidence. Recheck access after restoring the binding.
+
+- **Compose.** Issuing a receipt requires a file journal entry. The extra file exists, but the profile is inactive and the delivery lacks the journal component or an equivalent. Once enabled, the new image changes UID:GID. Record incompatibility if effective groups, permissions and ACLs rule out appending. A supplementary group granting append access permits a different UID.
+- **Kubernetes.** Returning a result for an accepted job requires the worker to receive messages from the target queue. The selected manifest variant omits the binding. Once restored, broker policy denies receipt to the new account. An alternative approved role granting receipt on that same queue establishes access.
+
+Apply DEL-005 and OPS-008 only when their respective conditions hold.
+
 ## Как проверить результат
 
 Проверяй фактическую реализацию по каждому пути. Обоснованный эквивалент допустим. Найди свидетельство против собственного вывода. Укажи, что неприменимо к пути и почему. Отдели отсутствие теста от доказанного дефекта. Не делай вывод о производительности без сопоставимых измерений. Текст проверки не разрешает запуск кода, отправку запросов и изменение среды. Используй предоставленные материалы либо укажи, какого свидетельства не хватает.
