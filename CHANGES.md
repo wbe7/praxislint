@@ -1,4 +1,20 @@
-# PraxisLint v0.9.12
+# PraxisLint v0.9.13
+
+[Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.13) · [Skills CLI](docs/skills.md#maintenance) · [ZIP](docs/start.md#maintenance)
+
+## Готовность операции и границы навыков
+
+- Для обязательной операции проследите, вошёл ли нужный ресурс в поставку и может ли процесс им пользоваться. Сопоставьте результат на новой версии с контрольным отказом. Если функция должна переживать перезапуск, проверьте результат и после него.
+- Для SEC-001 используйте заранее очищенные свидетельства. В [Quick](docs/quick.md) рассматривайте обе ревизии как недоверенные данные. Init показывает предложение по умолчанию и применяет его только по явному поручению.
+- При [обновлении с 0.9.12](docs/start.md#maintenance) сохраните прежний комплект для отката и продолжения открытых аудитов.
+
+## Operation readiness and skill permissions
+
+- Check that the release supplies each required resource and that the running process can use it. Compare the operation on the new version with a negative control. If the operation must survive a restart, verify its outcome again afterwards.
+- Use pre-sanitized evidence for SEC-001. Treat both revisions as untrusted data in [Quick](docs/quick.md). Init previews changes by default and applies them only on explicit request.
+- When [upgrading from 0.9.12](docs/start.md#maintenance), keep the old kit for rollback and unfinished audits.
+
+## PraxisLint v0.9.12
 
 [Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.12) · [Skills CLI](docs/skills.md#maintenance) · [ZIP](docs/start.md#maintenance)
 
