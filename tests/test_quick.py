@@ -41,6 +41,56 @@ class Quick(unittest.TestCase):
         self.assertNotIn('Hidden', json.dumps(scope))
         self.assertNotIn(str(self.repo), json.dumps(scope))
 
+    def test_dependency_hint_for_single_file_changes(self):
+        base = self.commit({'go.sum': 'old', 'web/package-lock.json': '{}'})
+        for name in ('go.sum', 'web/package-lock.json'):
+            with self.subTest(name=name):
+                head = self.commit({name: 'HiddenBody'})
+                scope = quick.prepare(self.repo, head, base)
+                self.assertEqual(scope['comparison'], 'compared')
+                self.assertEqual(scope['paths']['changes'], [
+                    dict(source=name, status='M', hints=['dependencies'], modeChanged=False)])
+                self.assertNotIn('report', scope)
+                self.assertNotIn('HiddenBody', json.dumps(scope))
+                self.assertNotIn('dependencies', evidence.path_kinds(name))
+            base = head
+
+    def test_dependency_hints_follow_visible_names_on_both_sides(self):
+        base = self.commit({'go.sum': 'drop', 'web/package-lock.json': 'move',
+                            'Cargo.lock': 'rename'})
+        head = self.commit({'go.sum': None, 'web/package-lock.json': None,
+                            'ui/package-lock.json': 'move', 'Cargo.lock': None,
+                            'archive.lock': 'rename', 'vendor/go.sum': 'skip',
+                            'secrets/uv.lock': 'skip'})
+        paths = quick.prepare(self.repo, head, base)['paths']
+        self.assertEqual(paths['filtered'], 2)
+        self.assertEqual(paths['omitted'], 0)
+        self.assertEqual({c['source']: (c['status'], c['hints']) for c in paths['changes']}, {
+            'go.sum': ('D', ['dependencies']), 'web/package-lock.json': ('D', ['dependencies']),
+            'ui/package-lock.json': ('A', ['dependencies']), 'Cargo.lock': ('D', ['dependencies']),
+            'archive.lock': ('A', [])})
+        self.assertEqual({(p['before'], p['after']) for p in paths['sameContent']},
+                         {('web/package-lock.json', 'ui/package-lock.json'),
+                          ('Cargo.lock', 'archive.lock')})
+
+    def test_dependency_hints_use_known_basenames_and_keep_existing_hints(self):
+        manifests = ('go.mod', 'package.json')
+        locks = ('go.work.sum', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml',
+                 'bun.lock', 'bun.lockb', 'deno.lock', 'uv.lock', 'poetry.lock', 'pdm.lock',
+                 'Pipfile.lock', 'pylock.toml', 'Cargo.lock', 'Gemfile.lock', 'composer.lock',
+                 'gradle.lockfile', 'packages.lock.json', 'Package.resolved', 'Podfile.lock',
+                 'pubspec.lock', 'mix.lock', 'deploy/pnpm-lock.yaml', '.terraform.lock.hcl')
+        other = ('edit.lock', 'build.sum', 'x-package-lock.json', 'go.sum.bak',
+                 'docs/yarn.lock/readme.md', 'lock.json', 'docs/package-lock.json.md')
+        base = self.commit({'README.md': 'start'})
+        head = self.commit({name: 'placeholder' for name in manifests + locks + other})
+        paths = quick.prepare(self.repo, head, base)['paths']
+        hints = {c['source']: c['hints'] for c in paths['changes']}
+        self.assertEqual({name for name, kinds in hints.items() if 'dependencies' in kinds},
+                         set(manifests + locks))
+        self.assertTrue(set(other) <= hints.keys())
+        self.assertEqual(hints['deploy/pnpm-lock.yaml'], ['dependencies', 'deployment'])
+
     def test_partial_without_false_pair(self):
         base = self.commit({'a': 'same', 'b': 'same'})
         (self.repo / 'link').symlink_to('a')
