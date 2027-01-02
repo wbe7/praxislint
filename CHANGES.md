@@ -1,4 +1,20 @@
-# PraxisLint v0.9.11
+# PraxisLint v0.9.12
+
+[Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.12) · [Skills CLI](docs/skills.md#maintenance) · [ZIP](docs/start.md#maintenance)
+
+## Как передать повторную проверку
+
+- В [Drift](docs/drift.md) есть пример памятки к отчёту, отдельного задания без прежних ответов и сверки SHA-256 после переноса. Если источник утрачен, запросите нужный файл на исходной ревизии, прежде чем делать вывод об изменении.
+- В [Brief](docs/brief.md) с `--previous` сводка разделяет подтверждённые исправления, пропуски без приёмки и возвраты задач. Для общей правки проверьте каждый вход. Условия выпуска укажите отдельно.
+- [Quick](docs/quick.md) подсказывает проверить зависимости, даже когда изменился только `go.sum`, `package-lock.json` или другой известный файл с версиями или контрольными суммами. Влияние на сборку нужно установить по обеим ревизиям.
+
+## Handing off a recheck
+
+- [Drift](docs/drift.md#english) includes a sample handoff note, a separate prompt without prior answers and a SHA-256 check after moving files. If evidence is missing, request the file at its original revision before drawing conclusions about a change.
+- With `--previous`, the [Brief](docs/brief.md#english) summary distinguishes verified fixes, absent tasks without acceptance and recurrences. Check every entry affected by a shared fix. Report release conditions separately.
+- [Quick](docs/quick.md) suggests a dependency review even when only `go.sum`, `package-lock.json` or another recognized lockfile or checksum file changes. Verify the build impact against both revisions.
+
+## PraxisLint v0.9.11
 
 [Release](https://github.com/wbe7/praxislint/releases/tag/v0.9.11) · [Skills CLI](docs/skills.md#maintenance) · [ZIP](docs/start.md#maintenance)
 

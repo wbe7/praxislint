@@ -22,7 +22,7 @@
 
 **[Открыть пример аудита](examples/orders/report.ru.md)** · [Опубликованные версии](https://github.com/wbe7/praxislint/releases) · [Установка](docs/start.md)
 
-**[v0.9.11](https://github.com/wbe7/praxislint/releases/tag/v0.9.11)** · [Что изменилось](CHANGES.md) · [Как сохранить выборку и сверить ключевые гарантии](docs/drift.md)
+**[v0.9.12](https://github.com/wbe7/praxislint/releases/tag/v0.9.12)** · [Что изменилось](CHANGES.md) · [Как сохранить выборку и сверить ключевые гарантии](docs/drift.md)
 
 ## Быстрый старт
 

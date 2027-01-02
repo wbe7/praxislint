@@ -17,16 +17,16 @@ def setup_example(kit, guide, profile, *, preview=False):
     shell, language, name = (('pwsh', 'powershell', 'install.ps1') if os.name == 'nt'
                              else ('sh', 'sh', 'install.sh'))
     block = guide.read_text(encoding='utf8').split('```' + language + '\n', 1)[1].split('```', 1)[0]
-    url = 'https://github.com/wbe7/praxislint/releases/download/v0.9.11/'
+    url = 'https://github.com/wbe7/praxislint/releases/download/v0.9.12/'
     if block.count(url) != 1:
         raise AssertionError('Unexpected download location')
     command = profile / name
     command.write_text(block.replace(url, kit.as_uri() + '/'), encoding='utf8')
     cmd = [shell, '-NoProfile', '-File', command] if os.name == 'nt' else [shell, command]
     result = subprocess.run(cmd, cwd=profile, env=env, capture_output=True)
-    expected = b'Preview only' if preview else b'Both skills match 0.9.11'
+    expected = b'Preview only' if preview else b'Both skills match 0.9.12'
     assert result.returncode == 0 and expected in result.stdout, result
-    assert (profile / '.local/share/praxislint/0.9.11/praxislint.py').is_file()
+    assert (profile / '.local/share/praxislint/0.9.12/praxislint.py').is_file()
     assert (profile / '.agents/skills/praxislint-review/scripts/runner.py').is_file()
 
 
@@ -58,7 +58,7 @@ def skills_preview(root, home):
 
 
 def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=None, v095=None, v096=None, v097=None,
-          v098=None, *, v099=None, v0910=None):
+          v098=None, *, v099=None, v0910=None, v0911=None):
     for line in (build / 'SHA256SUMS').read_text().splitlines():
         digest, name = line.split('  ')
         assert hashlib.sha256((build / name).read_bytes()).hexdigest() == digest
@@ -186,8 +186,8 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=N
         assert 'managed installation 0.9.1' in run('update', '--dry-run')
         assert snapshot() == before
         run('update')
-        assert 'Both skills match 0.9.11' in run('doctor')
-        assert marker.read_bytes() == b'PraxisLint 0.9.11\n'
+        assert 'Both skills match 0.9.12' in run('doctor')
+        assert marker.read_bytes() == b'PraxisLint 0.9.12\n'
         assert 'ARC-001' in run('explain', 'ARC-001', entry=runner)
         assert json.loads(run('brief', data=legacy, entry=runner)) == baseline
         assert 'id="tasks"' in run('brief', '--html', data=legacy, entry=runner)
@@ -215,7 +215,8 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=N
             (v097, '0.9.7', '8e96fde39d2e58fde5452679447279dff064ecf042891f153d9cf8c69fb93c5a'),
             (v098, '0.9.8', '93af6d0dc7458fb0136e2694206eae700e4db7da87dccb64dbc58cc45d9049b5'),
             (v099, '0.9.9', 'ce1dd79ceded4347e1b8d7168da01d7409a25de57b5b3853661692ea49640385'),
-            (v0910, '0.9.10', 'ccc21afa40822eb450008353cb82c6074d4223c56ff5ffa54352abceba4ecced')):
+            (v0910, '0.9.10', 'ccc21afa40822eb450008353cb82c6074d4223c56ff5ffa54352abceba4ecced'),
+            (v0911, '0.9.11', '77a0224ca7da90ee08e3caedda198207ca267905789d70d967381f81f74ca852')):
         if not latest:
             continue
         assert hashlib.sha256(latest.read_bytes()).hexdigest() == sha
@@ -239,7 +240,7 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=N
         assert guide.read_bytes() == b'custom'
         guide.write_bytes(original)
         run('rollback', '--skills-zip', old_zip, '--dry-run')
-        assert 'Both skills match 0.9.11' in run('doctor')
+        assert 'Both skills match 0.9.12' in run('doctor')
         run('rollback', '--skills-zip', old_zip)
         assert f'Both skills match {version}' in run('doctor', entry=old)
         run('program', '--resume', data=checkpoint, entry=old)
@@ -264,10 +265,12 @@ if __name__ == '__main__':
     parser.add_argument('earlier', nargs='*', type=Path, help='Ordered ZIPs from 0.9.0 through 0.9.8')
     parser.add_argument('--v099', type=Path, help='Full 0.9.9 ZIP for upgrade and rollback tests')
     parser.add_argument('--v0910', type=Path, help='Full 0.9.10 ZIP for upgrade and rollback tests')
+    parser.add_argument('--v0911', type=Path, help='Full 0.9.11 ZIP for upgrade and rollback tests')
     args = parser.parse_args()
     if len(args.earlier) > 9:
-        parser.error('Pass the 0.9.9 ZIP with --v099 and the 0.9.10 ZIP with --v0910')
+        parser.error('Pass newer ZIPs with --v099, --v0910 or --v0911')
     with TemporaryDirectory(prefix='PraxisLint пример ') as tmp:
         check(args.build.resolve(), Path(tmp).resolve(), *(p.resolve() for p in args.earlier),
               v099=args.v099.resolve() if args.v099 else None,
-              v0910=args.v0910.resolve() if args.v0910 else None)
+              v0910=args.v0910.resolve() if args.v0910 else None,
+              v0911=args.v0911.resolve() if args.v0911 else None)
