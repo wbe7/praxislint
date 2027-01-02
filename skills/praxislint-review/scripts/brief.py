@@ -380,6 +380,13 @@ def sections(data):
             summary.extend([(label('Автор предлагает отложить', 'Suggested deferral'), step['action']),
                             (label('Обоснование', 'Rationale'), step['reason'] + ' · ' + step['source']),
                             (label('Сигнал автора', 'Suggested trigger'), step['trigger'])])
+    diff = data.get('backlog', {}).get('comparison', {})
+    if diff.get('previous'):
+        counts = [label('Прошли приёмку ', 'Passed acceptance ') + str(len(diff['fixed'])),
+                  label('Вне среза без приёмки ', 'Absent without acceptance ') + str(len(diff['notObserved'])),
+                  label('Вернулось ', 'Returned ') + str(len(diff['returned']))]
+        summary.append((label('Повторная приёмка', 'Rechecks'), ' · '.join(counts) + label(
+            '. Готовность к выпуску проверьте отдельно.', '. Check release readiness separately.')))
     if 'sampleWarning' in data:
         summary.append((label('Внимание', 'Warning'), data['sampleWarning']))
     if report:
@@ -514,8 +521,12 @@ def sections(data):
     if 'backlog' in data:
         board = data['backlog']
         yield label('Решения и остаток','Decisions and remaining work'), list(review_status.overview(board, label))
-        if board['comparison']['previous']:
-            yield label('Повторная приёмка', 'Rechecks'), [('comparison', compact(board['comparison']))]
+        if diff['previous']:
+            rows = [(label('Предыдущий срез', 'Previous snapshot'), diff['previous'])]
+            for _, title, value, checks in backlog.recheck_groups(board, label):
+                rows.append((title, value))
+                rows.extend(checks)
+            yield label('Повторная приёмка', 'Rechecks'), rows
         for item in board['items']:
             decision = ('decision' if item['lane'] != 'review' or not item['decision']
                         else label('Прежнее решение на пересмотре', 'Prior decision under review'))

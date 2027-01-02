@@ -6,6 +6,16 @@ import discovery
 import evidence
 
 
+# Quick only. A lockfile or checksum change can matter even without a manifest diff.
+_DEPENDENCY_FILES = {
+    'go.sum', 'go.work.sum', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock',
+    'pnpm-lock.yaml', 'bun.lock', 'bun.lockb', 'deno.lock', 'uv.lock', 'poetry.lock',
+    'pdm.lock', 'pipfile.lock', 'pylock.toml', 'cargo.lock', 'gemfile.lock',
+    'composer.lock', 'gradle.lockfile', 'packages.lock.json', 'package.resolved',
+    'podfile.lock', 'pubspec.lock', 'mix.lock', '.terraform.lock.hcl',
+}
+
+
 def configure(actions):
     parser = actions.add_parser('quick', help='List changed paths at two pinned commits for a PR review')
     parser.add_argument('--repo', required=True, help='Authorized local Git root')
@@ -45,7 +55,10 @@ def _paths(repo, base, revision):
         kind = status.decode('ascii')
         if kind in sides:
             sides[kind][before if kind == 'D' else after].append(path)
-        changes.append(dict(source=path, status=kind, hints=sorted(evidence.path_kinds(path)),
+        hints = evidence.path_kinds(path)
+        if path.rsplit('/', 1)[-1].lower() in _DEPENDENCY_FILES:
+            hints.add('dependencies')
+        changes.append(dict(source=path, status=kind, hints=sorted(hints),
                             modeChanged=kind == 'M' and old != new))
     # A single equal blob on each side suggests a move, but cannot prove intent.
     pairs = [{'before': paths[0], 'after': sides['A'][oid][0]}

@@ -1066,8 +1066,6 @@ def context(data,compact=False):
         yield from continuity.describe_review(data['matches'])
     elif diff['previous']:
         yield 'Сравнение по ключам', 'Перед передачей проверьте тождество причин через --match-plan и --matches.'
-    for row in diff['notObserved']:
-        yield 'Нет в новом срезе', row['key'] + ' · ' + row['title']
     for source, target in diff['merged'].items():
         yield 'Объединено', source + ' → ' + target
     for group in data.get('handoffReviews', []):
@@ -1076,23 +1074,48 @@ def context(data,compact=False):
         lines = [group['boundary'], group['mechanism'], *group['keys']]
         lines.extend('questions[' + str(q) + ']' for q in group['questions'])
         yield 'Сверить общую причину', ' · '.join(lines)
-    titles = {}
     if diff.get('fixed'):
-        for entry in data.get('history', {}).get('absent', []):
-            identity = entry.get('key'), entry.get('content')
-            if all(isinstance(part, str) and part.strip() for part in identity):
-                titles[identity] = entry.get('title') if identity not in titles else None
-    for proof in diff.get('fixed', []):
-        title = titles.get((proof['key'], proof.get('content')))
-        label = proof['key'] + ' · ' + proof['revision']
-        if isinstance(title, str) and title.strip():
-            label += ' · ' + title
-        yield 'Устранено', label
-        for check in proof['checks']:
-            yield 'Приёмка пройдена', ' · '.join([check.get('backlogKey', proof['key']),
-                                                  check['acceptance'], check['observed'], check['source']])
+        yield 'Выпуск', 'Готовность к выпуску проверьте отдельно.'
+    for kind, title, value, checks in recheck_groups(data, lambda ru, en: ru):
+        yield title, value
+        if not compact or kind != 'notObserved':
+            yield from checks
+
+
+def recheck_groups(data, tr):
+    """Report the original observation even if the immediately preceding snapshot was a gap."""
+    diff = data['comparison']
+    if not (diff.get('fixed') or diff['notObserved'] or diff.get('returned')):
+        return
+    entries = {}
+    for entry in data.get('history', {}).get('absent', []):
+        name = entry.get('key')
+        if not isinstance(name, str):
+            continue
+        entries[name] = entry if name not in entries else None
     for event in diff.get('returned', []):
-        yield 'Вернулась после приёмки', event['key'] + ' · ' + event['fixedAt'] + ' → ' + event['revision']
+        value = ' · '.join([event['key'], event['fixedAt'] + ' → ' + event['revision']])
+        yield 'returned', tr('Вернулась после приёмки', 'Returned after acceptance'), value, []
+    for row in diff['notObserved']:
+        entry = entries.get(row['key']) or {}
+        value = ' · '.join(filter(None, [row['key'], entry.get('revision'), row['title']]))
+        checks = [(tr('Сверить критерий', 'Check criterion'), name + ' · ' + criterion)
+                  for name, criterion in entry.get('criteria', [])]
+        yield 'notObserved', tr('Нет в новом срезе, приёмка не подтверждена',
+                                'Absent from this snapshot, acceptance unconfirmed'), value, checks
+    for proof in diff.get('fixed', []):
+        entry = entries.get(proof['key'])
+        value = proof['key'] + ' · ' + proof['revision']
+        if (entry and isinstance(proof.get('content'), str) and proof['content'].strip()
+                and entry.get('content') == proof['content']):
+            if isinstance(entry.get('title'), str) and entry['title'].strip():
+                value += ' · ' + entry['title']
+            if isinstance(entry.get('revision'), str) and entry['revision'].strip():
+                value += ' · ' + tr('Исходная ревизия ', 'Original revision ') + entry['revision']
+        checks = [(tr('Приёмка пройдена', 'Acceptance passed'),
+                   ' · '.join([check.get('backlogKey', proof['key']), check['acceptance'],
+                               check['observed'], check['source']])) for check in proof['checks']]
+        yield 'fixed', tr('Устранено', 'Verified fix'), value, checks
 
 
 def observation(row):

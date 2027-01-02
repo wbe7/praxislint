@@ -109,6 +109,8 @@ def markdown(data, sections, appendices):
                     value = tr('Заметка автора', 'Reviewer note') + ' · SKIPPED'
                 key = names[key] + ' · ' + key
             label = '**' + md(key) + '** · ' if key else ''
+            if title == 'TLDR' and key == tr('Повторная приёмка', 'Rechecks'):
+                label = f'[{key}](#{key.lower().replace(" ", "-")}) · '
             if title == 'TLDR' and re.fullmatch('B-[0-9a-f]{24}', key):
                 label = f'[{key}](#{key.lower()}) · '
             lines.append('- ' + label + (backlog.literal(value) if key in code else md(value)))
@@ -197,7 +199,10 @@ def intro(data, tr, sections):
         target, label = 'tasks', tr('Перейти к задачам','View tasks')
     context = []
     if data['keep']:
-        context.append('<div><h2>' + tr('Что сохранить','What to keep') + '</h2>' + listing(data['keep']) + '</div>')
+        keep = data['keep']
+        extra = (fold('more-keep', tr('Ещё ', 'More ') + str(len(keep)-2), listing(keep[2:]))
+                 if len(keep) > 2 else '')
+        context.append('<div><h2>' + tr('Что сохранить','What to keep') + '</h2>' + listing(keep[:2]) + extra + '</div>')
     if preview:
         context.append('<div class="preview">' + preview + '</div>')
     checks = []
@@ -219,6 +224,9 @@ def intro(data, tr, sections):
                 decisions.append(f'<p>{esc(key)} · {esc(value)}</p>')
         if data['investigations']:
             decisions.append('<a href="#investigations">' + tr('Что удерживает передачу','Review holds') + ' ↓</a>')
+    recheck = tr('Повторная приёмка', 'Rechecks')
+    outcome = ''.join(f'<p class="muted"><a href="#rechecks">{recheck}</a> · {esc(value)}</p>'
+                      for key, value in sections['TLDR'] if key == recheck)
     # Split only for typography. No textual cues are interpreted as verdicts.
     lead, sep, rest = data['tldr'].partition('. ')
     finding = esc(lead + sep) + ('<span>' + esc(rest) + '</span>' if rest else '')
@@ -229,7 +237,7 @@ def intro(data, tr, sections):
       </div>
       <div class="lede">
         <div><div class="kicker">{tr('Главный вывод','Key finding')}</div><h1>{finding}</h1>
-          <p class="muted"><b>{tr('Ограничения','Limitations')}</b> · {esc(data['limits'])}</p></div>
+          <p class="muted"><b>{tr('Ограничения','Limitations')}</b> · {esc(data['limits'])}</p>{outcome}</div>
         <aside><div class="kicker">{tr('Первый шаг автора','Suggested first step')}</div>
         <p>{esc(data['first'])}</p>
         <a href="#{target}">{label} <span aria-hidden="true">↓</span></a></aside>
@@ -413,14 +421,12 @@ def rechecks(data, tr):
     diff = data.get('backlog', {}).get('comparison', {})
     if not diff.get('previous'):
         return ''
-    summary = ['<section id="rechecks"><h2>', tr('Повторная проверка','Rechecks'), '</h2>']
-    summary.append('<h3>' + tr('Сравнение с','Compared with') + ' ' + esc(diff['previous']) + '</h3>')
-    for kind, title in [('returned', tr('Вернулось после приёмки','Returned after acceptance')),
-                        ('notObserved', tr('Нет в новом срезе','Not observed in this snapshot')),
-                        ('fixed', tr('Исправление проверено','Verified fix'))]:
-        if diff[kind]:
-            summary.append(f'<p class="change {kind}"><b>{title}</b> · '
-                           + ', '.join(esc(row['key']) for row in diff[kind]) + '</p>')
+    summary = ['<section id="rechecks"><h2>', tr('Повторная приёмка','Rechecks'), '</h2>']
+    summary.append('<h3>' + tr('Предыдущий срез','Previous snapshot') + ' · ' + esc(diff['previous']) + '</h3>')
+    for kind, title, value, checks in backlog.recheck_groups(data['backlog'], tr):
+        summary.append(f'<p class="change {kind}"><b>{title}</b> · {esc(value)}</p>')
+        if checks:
+            summary.append('<div class="record">' + fields(checks) + '</div>')
     summary.append('</section>')
     return ''.join(summary)
 
@@ -432,6 +438,7 @@ def records(data, tr, sections, appendices):
                    tr('Пробелы и следующие проверки','Gaps and next checks'), tr('Предложения','Proposals'),
                    tr('Сейчас','Now'), tr('Затем','Next'), tr('Отложить','Later')}
     represented.add(tr('Расследовать до передачи','Investigate before handoff'))
+    represented.add(tr('Повторная приёмка', 'Rechecks'))
     represented.update(task['key'] + ' · ' + task['priority'] for task in data['tasks'])
     body = ['<section id="records"><h2>', tr('Основания и приложения','Evidence and appendices'), '</h2>']
     if 'sampleWarning' in data:
