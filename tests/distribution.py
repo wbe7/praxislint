@@ -81,11 +81,13 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=N
             assert (root / 'skills' / key).read_bytes() == skills.read(key)
     assert all('skill-templates' not in str(p) for p in root.rglob('SKILL.md'))
 
-    def run(*args, data=b'', entry='praxislint.py', error=False):
+    def run(*args, data=b'', entry='praxislint.py', error=False, diagnostic=None):
         result = subprocess.run([sys.executable, '-B', entry, *args], cwd=root,
                                 env=env, capture_output=True, input=data)
         if result.returncode != int(error):
             raise AssertionError((args, result.stdout, result.stderr))
+        if diagnostic is not None:
+            assert diagnostic in result.stderr, result.stderr
         return result.stdout.decode().replace('\r\n', '\n')
 
     print(run('--version').strip(), (root / 'REVISION').read_text().strip())
@@ -228,7 +230,13 @@ def check(build, home, previous=None, managed=None, v092=None, v093=None, v094=N
         run('install', entry=old)
         checkpoint = run('program', '--mode', 'exhaustive', '--pause',
                          data=(old.parent / 'examples/exhaustive.json').read_bytes(), entry=old).encode()
-        assert json.loads(run('program', '--export', data=checkpoint))['completion'] == 'PAUSED'
+        # An installation upgrade does not migrate an audit to a different catalog.
+        original = json.loads(run('program', '--export', data=checkpoint, entry=old))
+        assert original['completion'] == 'PAUSED'
+        if json.loads(checkpoint)['digest'] == json.loads(run('explain', 'ARC-001'))['digest']:
+            assert json.loads(run('program', '--export', data=checkpoint))['completion'] == 'PAUSED'
+        else:
+            run('program', '--export', data=checkpoint, error=2, diagnostic=b'Changed catalog')
         before = snapshot()
         assert f'managed installation {version}' in run('update', '--dry-run')
         assert before == snapshot()
